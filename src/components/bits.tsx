@@ -8,13 +8,14 @@ import { winPct } from '../engine/stockfish';
 import { Badge, ThinkingDots, cx, type Tone } from '../ui/primitives';
 
 export const VERDICT: Record<Verdict, { label: string; tone: Tone; mark: string }> = {
-  best: { label: 'Best', tone: 'good', mark: '★' },
-  excellent: { label: 'Excellent', tone: 'good', mark: '!' },
+  // Beginner-friendly labels — no chess jargon.
+  best: { label: 'Best move', tone: 'good', mark: '★' },
+  excellent: { label: 'Great', tone: 'good', mark: '!' },
   good: { label: 'Good', tone: 'brand', mark: '✓' },
   forced: { label: 'Only move', tone: 'neutral', mark: '→' },
-  inaccuracy: { label: 'Inaccuracy', tone: 'learn', mark: '?!' },
+  inaccuracy: { label: 'Could be better', tone: 'learn', mark: '~' },
   mistake: { label: 'Mistake', tone: 'bad', mark: '?' },
-  blunder: { label: 'Blunder', tone: 'bad', mark: '??' },
+  blunder: { label: 'Big mistake', tone: 'bad', mark: '!!' },
   checkmate: { label: 'Checkmate', tone: 'good', mark: '#' },
 };
 export function VerdictBadge({ v }: { v: Verdict }) {

@@ -1,6 +1,6 @@
 // ChessMate design system — reusable primitives.
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -194,15 +194,22 @@ export function SectionHeader({ title, subtitle, action }: { title: string; subt
 export function Modal({ open, onClose, children, label, className }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string }) {
   return (
     <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(16_18_16/0.45)] p-4 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-          <motion.div role="dialog" aria-modal="true" aria-label={label} className={cx('surface w-full max-w-md p-6 shadow-lift', className)}
-            initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
+      {open && <ModalLayer onClose={onClose} label={label} className={className}>{children}</ModalLayer>}
     </AnimatePresence>
+  );
+}
+
+function ModalLayer({ onClose, children, label, className }: { onClose: () => void; children: ReactNode; label: string; className?: string }) {
+  // While closing, the layer must never swallow clicks — even if the exit animation is delayed.
+  const present = useIsPresent();
+  return (
+    <motion.div className={cx('fixed inset-0 z-50 grid place-items-center bg-[rgb(16_18_16/0.45)] p-4 backdrop-blur-[2px]', !present && 'pointer-events-none')}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div role="dialog" aria-modal="true" aria-label={label} aria-hidden={!present} className={cx('surface w-full max-w-md p-6 shadow-lift', className)}
+        initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+        onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+        {children}
+      </motion.div>
+    </motion.div>
   );
 }

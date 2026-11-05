@@ -288,9 +288,9 @@ export function buildReport(a: BuildArgs): MoveReport {
       excellent: 'Excellent move!',
       good: 'Good move.',
       forced: 'The only legal move.',
-      inaccuracy: 'Inaccuracy — there was a stronger option.',
+      inaccuracy: 'Could be better — there was a stronger move.',
       mistake: 'Mistake — this gives your opponent chances.',
-      blunder: 'Blunder! This costs you a lot.',
+      blunder: 'Big mistake — this costs you a lot.',
     }[verdict];
   } else {
     headline = verdict === 'checkmate' ? `Opponent played ${f.san} — checkmate.`

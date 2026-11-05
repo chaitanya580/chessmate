@@ -10,10 +10,14 @@ export interface Settings {
   aiWording: boolean;
   dailyGoal: 20 | 40 | 60;
   coachDetail: 'quick' | 'detailed';
+  /** Red dots on unsafe squares + a "Careful!" check before leaving a piece hanging. */
+  safetyNet: boolean;
+  /** The computer waits for "Continue" so there's time to read the coach. */
+  pauseAfterMove: boolean;
 }
 
 const KEY = 'chessmate.settings.v1';
-const DEFAULTS: Settings = { theme: 'system', board: 'sage', animations: true, coachArrows: true, aiWording: true, dailyGoal: 40, coachDetail: 'quick' };
+const DEFAULTS: Settings = { theme: 'system', board: 'sage', animations: true, coachArrows: true, aiWording: true, dailyGoal: 40, coachDetail: 'quick', safetyNet: true, pauseAfterMove: true };
 
 let current: Settings = { ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) };
 const listeners = new Set<() => void>();

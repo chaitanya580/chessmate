@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Chess, type Color, type Square } from 'chess.js';
-import { ArrowUpDown, ChevronUp, Flag, Lightbulb, Plus, RotateCcw, Undo2, X } from 'lucide-react';
+import { ArrowUpDown, ChevronRight, ChevronUp, CircleHelp, Flag, Lightbulb, Plus, RotateCcw, ShieldAlert, Undo2, X } from 'lucide-react';
 import { Board } from '../components/Board';
 import { Coach, type CoachMsg } from '../components/Coach';
 import { EvalBar, Legend, MoveStrip, PlayerBar, VerdictBadge, capValue, capturedBy } from '../components/bits';
@@ -15,6 +15,16 @@ import type { GameApi } from '../game/useGame';
 import { getEngine } from '../engine/stockfish';
 import { Button, IconButton, Modal, Segmented, cx } from '../ui/primitives';
 import { useSettings } from '../lib/settings';
+import { moveRisk } from '../coach/safety';
+import { Tour, tourSeen, type TourStep } from '../components/Tour';
+
+const PLAY_TOUR: TourStep[] = [
+  { target: 'board', title: 'This is your board', body: 'Drag a piece to move it — or click it, then click a square. Grey dots show where it can go. A red dot means your piece would not be safe there.' },
+  { target: 'board', title: 'Click any piece to explore', body: 'Red rings show what that piece attacks, blue rings what it protects. It works for your opponent’s pieces too.' },
+  { target: 'coach', title: 'Meet your coach', body: 'After every move, the coach explains in plain words what it did. Hover over dotted words like “fork” or “pin” to see what they mean.' },
+  { target: 'coach-actions', title: 'Stuck? Ask for help', body: '“Show threats” reveals what your opponent is aiming at. “Suggest a better move” shows a strong idea. You can also type any question.' },
+  { target: 'toolbar', title: 'Mistakes are welcome here', body: 'This is learning mode: Undo takes back any move, and the computer waits for you to press Continue before it replies. Have fun!' },
+];
 
 export function NewGameDialog({ open, onStart, onClose, canClose }: { open: boolean; onStart: (c: Color, l: Level) => void; onClose: () => void; canClose: boolean }) {
   const [color, setColor] = useState<'w' | 'r' | 'b'>('w');
@@ -60,6 +70,16 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
   const [sheet, setSheet] = useState(false);
   const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
   const msgId = useRef(0);
+  const [risk, setRisk] = useState<{ from: Square; to: Square; promo?: string; byDrag?: boolean; text: string } | null>(null);
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (!dialog && !tourSeen('play')) setTour(true); }, [dialog]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && game.status === 'waiting' && !(e.target instanceof HTMLInputElement)) game.continueBot();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [game]);
 
   useEffect(() => {
     getEngine().analyse(new Chess().fen(), { depth: 1, movetime: 50 }).then(() => setEngine('ready')).catch(() => setEngine('error'));
@@ -73,6 +93,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
     setHint(null);
     setThreats(null);
     setPreview(null);
+    setRisk(null);
   }, [game.records.length, game.gameKey]);
 
   const records = game.records;
@@ -209,6 +230,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
       extra={extra} visual={visual} onVisual={setVisual} threatsOn={!!threats} onThreats={onThreats} onWhy={onWhy} onBetter={onBetter}
       onShowPly={(p) => { setPreview(null); setFocusPly(p); }} onAsk={onAsk} asking={asking} inspected={inspected} fen={fen}
       onNewGame={() => setDialog(true)} onReview={() => game.savedId && go(`/review/${game.savedId}`)}
+      onContinue={game.continueBot}
     />
   );
   const latest = records[records.length - 1]?.report;
@@ -216,16 +238,24 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
   return (
     <div className="md:grid md:h-screen md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_392px]">
       <section className="flex min-w-0 flex-col items-center px-4 pb-28 pt-3 md:overflow-y-auto md:pb-6 md:pt-5">
-        <div className="w-full" style={{ maxWidth: 'min(100%, calc(100vh - 190px))' }}>
+        <div className="w-full max-w-[min(100%,max(280px,calc(100dvh_-_330px)))] md:max-w-[min(100%,calc(100vh_-_190px))]">
           <PlayerBar name={top.name} detail={top.detail} color={top.color} captured={top.caps} lead={Math.max(0, top.lead)} toMove={!game.over && turn === top.color} thinking={top.color === opp && game.status === 'thinking'} />
           <div className="flex gap-2.5 py-1.5">
             <EvalBar cp={(viewing ? report : latest)?.evalAfter ?? 0} mate={(viewing ? report : latest)?.mateAfter ?? null} orientation={orientation} />
-            <div className="relative min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1" data-tour="board">
               <Board
                 fen={fen}
                 orientation={orientation}
                 interactive={yourTurn}
-                onMove={(f, t, promo, byDrag) => { setInspected(null); setThreats(null); return game.tryMove(f, t, promo, byDrag); }}
+                onMove={(f, t, promo, byDrag) => {
+                  setInspected(null);
+                  setThreats(null);
+                  const warn = settings.safetyNet ? moveRisk(game.fen, f, t, promo) : null;
+                  if (warn) { setRisk({ from: f, to: t, promo, byDrag, text: warn }); return false; }
+                  setRisk(null);
+                  return game.tryMove(f, t, promo, byDrag);
+                }}
+                riskyTarget={settings.safetyNet ? (f, t) => !!moveRisk(game.fen, f, t) : undefined}
                 legalTargets={(s) => (viewing ? [] : game.legalMoves(s))}
                 lastMove={preview ? preview.lastMove ?? null : viewRec ? { from: viewRec.from, to: viewRec.to } : null}
                 animateLast={!viewing && !game.lastMoveByDrag}
@@ -234,6 +264,24 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
                 inspector
                 onInspect={setInspected}
               />
+              <AnimatePresence>
+                {risk && !viewing && (
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} role="alertdialog" aria-label="Careful"
+                    className="absolute inset-x-3 bottom-3 z-30 rounded-2xl bg-surface p-4 shadow-lift ring-1 ring-bad/30 sm:inset-x-auto sm:left-1/2 sm:w-[360px] sm:-translate-x-1/2">
+                    <div className="flex gap-2.5">
+                      <ShieldAlert size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-bad">Careful!</div>
+                        <p className="text-sm leading-snug">{risk.text}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-end gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => game.tryMove(risk.from, risk.to, risk.promo, risk.byDrag) && setRisk(null)}>Play it anyway</Button>
+                      <Button size="sm" variant="dark" autoFocus onClick={() => setRisk(null)}>Choose another move</Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
               <AnimatePresence>
                 {viewing && (
                   <motion.button initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
@@ -247,13 +295,20 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
           </div>
           <PlayerBar name={bottom.name} detail={bottom.detail} color={bottom.color} captured={bottom.caps} lead={Math.max(0, bottom.lead)} toMove={!game.over && turn === bottom.color} />
 
-          <div className="mt-2 flex items-center gap-1 rounded-2xl bg-surface p-1.5 shadow-soft">
+          {game.status === 'waiting' && (
+            <motion.button initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} onClick={game.continueBot}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-lime py-3 text-sm font-semibold text-[rgb(28,30,27)] md:hidden">
+              Continue — opponent’s turn <ChevronRight size={16} aria-hidden="true" />
+            </motion.button>
+          )}
+          <div data-tour="toolbar" className="mt-2 flex items-center gap-1 rounded-2xl bg-surface p-1.5 shadow-soft">
             <Button size="sm" variant="dark" icon={Plus} onClick={() => setDialog(true)}>New</Button>
             <div className="mx-1 h-5 w-px bg-line" />
             <IconButton icon={Undo2} label="Undo your last move" onClick={() => { setHint(null); game.undo(); }} disabled={!records.some((r) => r.side === 'you') || game.status === 'thinking'} />
             <IconButton icon={RotateCcw} label="Restart this game" onClick={() => game.restart()} disabled={!records.length} />
             <IconButton icon={Lightbulb} label={hint?.stage === 1 ? 'Show the hint move' : 'Hint'} active={!!hint} onClick={onHint} disabled={!yourTurn || game.status !== 'idle'} />
             <IconButton icon={ArrowUpDown} label="Flip board" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))} />
+            <IconButton icon={CircleHelp} label="Show the quick tour" onClick={() => setTour(true)} />
             <IconButton icon={Flag} label="Resign" onClick={() => game.resign()} disabled={game.over || !records.length} />
             <div className="mx-1 h-5 w-px bg-line" />
             <div className="min-w-0 flex-1"><MoveStrip moves={records} current={viewPly !== lastPly ? viewPly : null} onPick={(p) => { setPreview(null); setFocusPly(p === lastPly ? null : p); }} /></div>
@@ -274,7 +329,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
       </section>
 
       {/* Desktop/tablet: persistent coach column */}
-      <aside className="hidden min-h-0 border-l border-line/70 bg-bg md:flex md:h-screen md:flex-col">{coach}</aside>
+      <aside data-tour="coach" className="hidden min-h-0 border-l border-line/70 bg-bg md:flex md:h-screen md:flex-col">{coach}</aside>
 
       {/* Mobile: coach bottom sheet */}
       <motion.div
@@ -283,7 +338,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
         drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={0.15}
         onDragEnd={(_, info) => { if (info.offset.y < -40) setSheet(true); if (info.offset.y > 40) setSheet(false); }}
       >
-        <button onClick={() => setSheet((s) => !s)} className="flex h-16 shrink-0 items-center gap-3 px-4 text-left" aria-expanded={sheet} aria-label={sheet ? 'Collapse coach' : 'Open coach'}>
+        <button data-tour="coach" onClick={() => setSheet((s) => !s)} className="flex h-16 shrink-0 items-center gap-3 px-4 text-left" aria-expanded={sheet} aria-label={sheet ? 'Collapse coach' : 'Open coach'}>
           <span className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-line" />
           {latest ? <VerdictBadge v={latest.verdict} /> : <span className="text-sm font-medium">Coach</span>}
           <span className="min-w-0 flex-1 truncate text-sm">{latest ? latest.llmText ?? shapeReport(latest).line : 'Make a move — I’ll explain it.'}</span>
@@ -292,6 +347,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
         {sheet && <div className="min-h-0 flex-1 border-t border-line/70">{coach}</div>}
       </motion.div>
 
+      {tour && !dialog && <Tour id="play" steps={PLAY_TOUR} onClose={() => setTour(false)} />}
       <NewGameDialog open={dialog} canClose={game.gameKey > 0} onClose={() => setDialog(false)}
         onStart={(c, l) => { setDialog(false); setInspected(null); game.newGame(c, l); }} />
     </div>

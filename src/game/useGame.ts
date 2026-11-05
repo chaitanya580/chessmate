@@ -22,7 +22,7 @@ export interface PlyRecord {
   report?: MoveReport;
 }
 
-export type Status = 'idle' | 'analysing' | 'thinking';
+export type Status = 'idle' | 'analysing' | 'thinking' | 'waiting';
 
 interface GameData {
   id: number;
@@ -43,7 +43,7 @@ interface GameData {
 const EMPTY: Analysis = { fen: '', depth: 0, lines: [], bestMove: null };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function useGame(opts: { aiCoach: boolean }) {
+export function useGame(opts: { aiCoach: boolean; pauseAfterMove?: boolean }) {
   const g = useRef<GameData>({
     id: 0, chess: new Chess(), userColor: 'w', level: 'beginner', records: [], status: 'idle', over: false,
     outcome: null, resultText: '', engineError: null, summary: null, savedId: null, lastMoveByDrag: false,
@@ -52,6 +52,8 @@ export function useGame(opts: { aiCoach: boolean }) {
   const cache = useRef(new Map<string, Analysis>());
   const aiCoach = useRef(opts.aiCoach);
   aiCoach.current = opts.aiCoach;
+  const pause = useRef(!!opts.pauseAfterMove);
+  pause.current = !!opts.pauseAfterMove;
 
   const analyse = useCallback(async (fen: string): Promise<Analysis> => {
     const hit = cache.current.get(fen);
@@ -202,6 +204,10 @@ export function useGame(opts: { aiCoach: boolean }) {
         d.status = 'idle';
         rerender();
         void finalize(id);
+      } else if (pause.current) {
+        // Learning pace: the computer waits until the player has read the coach.
+        d.status = 'waiting';
+        rerender();
       } else void botTurn(id);
     })();
     return true;
@@ -253,6 +259,13 @@ export function useGame(opts: { aiCoach: boolean }) {
     return { fen, uci: a.bestMove };
   }, [analyse]);
 
+  /** Let the computer reply (used when pause-after-move is on). */
+  const continueBot = useCallback(() => {
+    const d = g.current;
+    if (d.status !== 'waiting' || d.over || d.chess.turn() === d.userColor) return;
+    void botTurn(d.id);
+  }, [botTurn]);
+
   const restart = useCallback(() => newGame(g.current.userColor, g.current.level), [newGame]);
 
   const bestMoveNow = useCallback(async () => {
@@ -288,6 +301,7 @@ export function useGame(opts: { aiCoach: boolean }) {
     bestMoveNow,
     threatNow,
     restart,
+    continueBot,
     getAnalysis: (fen: string) => cache.current.get(fen) ?? null,
     gameKey: d.id,
   };

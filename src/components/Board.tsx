@@ -22,6 +22,8 @@ export interface BoardProps {
   onInspect?: (s: Square | null) => void;
   /** Square-picking mode (lessons): clicks report the square instead of moving pieces. */
   onSquareClick?: (s: Square) => void;
+  /** Safety net: returns true if moving there would leave a piece en prise (shown as a red dot). */
+  riskyTarget?: (from: Square, to: Square) => boolean;
 }
 
 // Colour language: green = good / your attacks, blue = defence, red = danger, gold = learning moment / better move
@@ -57,6 +59,10 @@ export function Board(p: BoardProps) {
   const xyToSq = (x: number, y: number) => (flip ? toSq(7 - x, y) : toSq(x, 7 - y));
 
   const targets = useMemo(() => (selected && p.legalTargets ? p.legalTargets(selected) : []), [selected, p.legalTargets, p.fen]);
+  const risky = useMemo(
+    () => new Set(selected && p.riskyTarget && p.interactive ? targets.filter((t) => p.riskyTarget!(selected, t.to)).map((t) => t.to) : []),
+    [selected, targets, p.riskyTarget, p.interactive], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const inspect = useMemo(() => (selected && p.inspector ? inspectPiece(p.fen, selected) : null), [selected, p.inspector, p.fen]);
   const kingInCheck = chess.inCheck() ? board.flat().find((c) => c && c.type === 'k' && c.color === turn)?.square : undefined;
 
@@ -164,8 +170,8 @@ export function Board(p: BoardProps) {
               {inspect?.attacking.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-bad" />}
               {inspect?.defending.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-defend" />}
               {target && (target.captured
-                ? <div className="absolute inset-[6%] rounded-full ring-[4px] ring-inset ring-ink/25" />
-                : <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute left-1/2 top-1/2 h-[28%] w-[28%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/25" />)}
+                ? <div className={`absolute inset-[6%] rounded-full ring-[4px] ring-inset ${risky.has(s) ? 'ring-bad/70' : 'ring-ink/25'}`} />
+                : <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${risky.has(s) ? 'h-[30%] w-[30%] bg-bad/75 ring-2 ring-white/70' : 'h-[28%] w-[28%] bg-ink/25'}`} />)}
               {x === 0 && <span className={`absolute left-1 top-0.5 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[1]}</span>}
               {y === 7 && <span className={`absolute bottom-0 right-1 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[0]}</span>}
             </div>

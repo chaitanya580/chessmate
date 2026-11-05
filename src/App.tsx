@@ -42,7 +42,7 @@ export default function App() {
   const [settings] = useSettings();
   const [aiAvailable, setAiAvailable] = useState(false);
   useEffect(() => { void coachAIAvailable().then(setAiAvailable); }, []);
-  const game = useGame({ aiCoach: aiAvailable && settings.aiWording });
+  const game = useGame({ aiCoach: aiAvailable && settings.aiWording, pauseAfterMove: settings.pauseAfterMove });
   const auth = useAuth();
   const [authDialog, setAuthDialog] = useState<null | 'signin' | 'signup' | 'new-password'>(null);
   // Re-read locally cached data (games, lessons, puzzles) whenever sign-in/sync changes it.

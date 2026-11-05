@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Square } from 'chess.js';
 import {
-  ArrowUp, ChevronDown, Crosshair, Eye, EyeOff, HelpCircle, Lightbulb, MousePointerClick, RotateCcw, ScanSearch, Shield, ShieldAlert, Sparkles, Swords, TriangleAlert,
+  ArrowUp, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, HelpCircle, Lightbulb, MousePointerClick, RotateCcw, ScanSearch, Shield, ShieldAlert, Sparkles, Swords, TriangleAlert,
 } from 'lucide-react';
 import type { PlyRecord } from '../game/useGame';
 import type { MoveReport } from '../coach/report';
@@ -11,6 +11,7 @@ import { QUICK_QUESTIONS } from '../coach/questions';
 import { inspectPiece, label as pieceLabel } from '../chess/analysis';
 import { LogoMark, ThinkingDots, cx } from '../ui/primitives';
 import { VerdictBadge } from './bits';
+import { Terms, sanToWords } from '../coach/plain';
 import type { GameSummary } from '../coach/summary';
 import { useSettings } from '../lib/settings';
 
@@ -25,7 +26,7 @@ function Insight({ icon: Icon, label, text, tone }: { icon: typeof Swords; label
       <span className={cx('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md', c)}><Icon size={13} strokeWidth={2.2} aria-hidden="true" /></span>
       <div className="min-w-0">
         <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{label}</div>
-        <p className="text-sm leading-snug">{text}</p>
+        <p className="text-sm leading-snug"><Terms>{text}</Terms></p>
       </div>
     </div>
   );
@@ -58,22 +59,22 @@ function MoveMessage({ r, latest, depth, setDepth, onShow, onBetter }: {
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
       {mine && (
         <div className="flex justify-end">
-          <span className="rounded-full bg-ink px-3 py-1 font-mono text-xs text-bg">You played {r.san}</span>
+          <span className="rounded-full bg-ink px-3 py-1 text-xs text-bg">You played <span className="font-mono">{r.san}</span> <span className="opacity-60">· {sanToWords(r.san)}</span></span>
         </div>
       )}
       <div className="flex gap-2.5">
         <CoachAvatar />
         <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md bg-surface p-3.5 shadow-soft">
           <div className="mb-1.5 flex items-center gap-2">
-            {!mine && <span className="font-mono text-xs text-muted">{moveNo} {r.san}</span>}
+            {!mine && <span className="text-xs text-muted"><span className="font-mono">{moveNo} {r.san}</span> · {sanToWords(r.san)}</span>}
             <VerdictBadge v={r.verdict} />
             {r.llmText && <span className="ml-auto text-muted" title="Worded by AI from verified facts"><Sparkles size={13} /></span>}
           </div>
-          <p className="text-[0.95rem] font-medium leading-snug">{r.llmText ?? s.line}</p>
+          <p className="text-[0.95rem] font-medium leading-snug"><Terms>{r.llmText ?? s.line}</Terms></p>
 
           {s.warnings.map((w) => (
             <div key={w} className="mt-2.5 flex gap-2 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">
-              <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{w}</span>
+              <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" /><span><Terms>{w}</Terms></span>
             </div>
           ))}
 
@@ -89,7 +90,7 @@ function MoveMessage({ r, latest, depth, setDepth, onShow, onBetter }: {
             {depth !== 'quick' && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                 <div className="mt-3 space-y-2 border-t border-line/70 pt-3 text-sm">
-                  {s.rest.map((p) => <p key={p.text} className="text-muted">{p.text}</p>)}
+                  {s.rest.map((p) => <p key={p.text} className="text-muted"><Terms>{p.text}</Terms></p>)}
                   <p className="text-muted">{winChanceSentence(r)}</p>
                   {r.better && <p><span className="font-medium text-learn">Stronger was {r.better.san}</span> — it {r.better.why}.</p>}
                   {r.threat && <p><span className="font-medium text-bad">The danger: {r.threat.san}</span> — your opponent {r.threat.why}.</p>}
@@ -132,7 +133,7 @@ function ExtraMessage({ m }: { m: CoachMsg }) {
       <CoachAvatar />
       <div className={cx('min-w-0 flex-1 rounded-2xl rounded-tl-md p-3.5 text-sm leading-relaxed', tone)}>
         {m.title && <div className="mb-1 font-medium">{m.title}</div>}
-        <p className="whitespace-pre-line">{m.ai && <Sparkles size={12} className="mr-1 inline text-muted" />}{m.text}</p>
+        <p className="whitespace-pre-line">{m.ai && <Sparkles size={12} className="mr-1 inline text-muted" />}<Terms>{m.text}</Terms></p>
       </div>
     </motion.div>
   );
@@ -160,7 +161,8 @@ function PieceCard({ fen, square }: { fen: string; square: Square }) {
 
 export interface CoachProps {
   records: PlyRecord[];
-  status: 'idle' | 'analysing' | 'thinking';
+  status: 'idle' | 'analysing' | 'thinking' | 'waiting';
+  onContinue: () => void;
   over: boolean;
   resultText: string;
   summary: GameSummary | null;
@@ -216,7 +218,9 @@ export function Coach(p: CoachProps) {
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">Coach</div>
           <div className="flex h-4 items-center gap-1.5 text-xs text-muted">
-            {p.status === 'idle' ? (p.over ? 'Game over' : 'Watching your game') : <><ThinkingDots />{p.status === 'thinking' ? 'Opponent is thinking' : 'Analysing the move'}</>}
+            {p.status === 'waiting' ? 'Take your time — press Continue when ready'
+              : p.status === 'idle' ? (p.over ? 'Game over' : 'Watching your game')
+              : <><ThinkingDots />{p.status === 'thinking' ? 'Opponent is thinking' : 'Analysing the move'}</>}
           </div>
         </div>
         <button onClick={() => p.onVisual(!p.visual)} aria-pressed={p.visual} title="Visual explanations on the board"
@@ -248,7 +252,15 @@ export function Coach(p: CoachProps) {
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-line/70 p-3">
+      <div className="border-t border-line/70 p-3" data-tour="coach-actions">
+        <AnimatePresence>
+          {p.status === 'waiting' && (
+            <motion.button initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onClick={p.onContinue}
+              className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl bg-lime py-2.5 text-sm font-semibold text-[rgb(28,30,27)] transition hover:brightness-105">
+              Continue — opponent’s turn <ChevronRight size={16} aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
         <div className="mb-2 grid grid-cols-3 gap-1.5">
           <button onClick={p.onThreats} aria-pressed={p.threatsOn} className={cx('flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-medium transition', p.threatsOn ? 'bg-bad text-white' : 'bg-surface2/80 hover:bg-surface2')}>
             <ShieldAlert size={16} aria-hidden="true" />Show threats

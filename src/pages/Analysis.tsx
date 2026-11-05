@@ -34,7 +34,7 @@ export function AnalysisPage({ go }: { go: (p: string) => void }) {
                     <div className="truncate text-xs text-muted">{new Date(g.date).toLocaleString()} · {g.summary.totalMoves} moves · {g.resultText}</div>
                   </div>
                   <div className="hidden text-right text-xs text-muted sm:block">
-                    <span className="text-good">{c.best + c.excellent} great</span> · <span className="text-learn">{c.inaccuracy} inacc.</span> · <span className="text-bad">{c.mistake + c.blunder} errors</span>
+                    <span className="text-good">{c.best + c.excellent} great</span> · <span className="text-learn">{c.inaccuracy} could be better</span> · <span className="text-bad">{c.mistake + c.blunder} errors</span>
                   </div>
                   <div className="w-12 text-right text-sm font-semibold tabular-nums">{Math.round(g.summary.accuracy)}%</div>
                   <ChevronRight size={16} className="text-muted transition group-hover:translate-x-0.5" />
