@@ -1,0 +1,83 @@
+# ChessMate — learn chess while you play
+
+A beginner chess coach. After every move it explains what the move attacks, what it defends, which threats it creates or ignores, and whether there was something better. The explanation appears in the side panel and as arrows and highlights on the board.
+
+## Run it
+
+```bash
+npm install
+node scripts/copy-stockfish.mjs   # copies the Stockfish WASM engine into public/ (runs automatically if install scripts are allowed)
+npm run dev                       # http://localhost:5173
+```
+
+Optional, for AI-written explanations and free-form "Ask coach" chat: copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it the app uses its built-in template coach. Every chess claim is the same either way; only the wording changes.
+
+Deploy: push to Vercel. `api/coach.ts` becomes a serverless function automatically. Set `ANTHROPIC_API_KEY` in the Vercel project settings.
+
+## Design system
+
+- **Colours** (CSS variables in `src/index.css`, light + dark): warm off-white `bg`, deep charcoal `ink`, forest-green `brand`, and a `lime` accent used only for focus moments. Move colours: `good` green = good moves and attacks, `bad` red = mistakes and threats, `defend` blue = defence, `learn` gold = learning moments and better moves. Four board themes: Sage, Slate, Walnut, Ink.
+- **Type:** Geist (UI), Instrument Serif (display headlines), Geist Mono (notation). The size scale is set in `tailwind.config.js`.
+- **Components:** `src/ui/primitives.tsx` (Button, IconButton, Badge, ProgressBar/Ring, Switch, Segmented, Modal, Skeleton, EmptyState, Logo) and `src/ui/charts.tsx` (LineChart, Donut, BarList, ActivityGrid).
+- **Icons:** Lucide.
+- **Layout:** sidebar, board and coach on desktop; icon rail on tablet; bottom tabs and a coach bottom sheet on mobile.
+
+## How the coach stays accurate
+
+```
+move ─► chess.js (legal?) ─► Stockfish 16 (eval before/after, best move, opponent's best reply)
+     ─► src/chess/analysis.ts (attacks, defenders, hanging pieces, forks, pins, skewers,
+                                discovered attacks, checks, development, centre, king safety)
+     ─► src/coach/report.ts   (verdict from win-probability loss, explanation points, arrows/highlights)
+     ─► optional api/coach.ts (Claude rewords the verified points — never judges the move)
+```
+
+The language model only receives the verified points and is told not to add claims of its own.
+
+## Project map
+
+| Path | What it does |
+|---|---|
+| `src/engine/stockfish.ts` | Web Worker wrapper; MultiPV analysis, scores normalised to White's view |
+| `src/chess/analysis.ts` | Deterministic tactic and safety detection |
+| `src/coach/report.ts` | Move verdicts + explanations + board visuals |
+| `src/coach/bot.ts` | Human-like opponent (samples engine lines, makes realistic mistakes) |
+| `src/coach/summary.ts` | Post-game report: accuracy, turning point, strengths, improvements |
+| `src/coach/questions.ts` | Grounded answers for "Ask coach" |
+| `src/game/useGame.ts` | Game loop (move → grade → bot reply), undo, resign, saving |
+| `src/components/Board.tsx` | Custom board: drag/click moves, promotion, arrows, piece inspector |
+| `src/pages/*` | Landing, Play, Review (post-game analysis), Dashboard, Learn + lesson player |
+| `src/learn/lessons.ts` | 16 lessons in three tracks (Beginner / Intermediate / Advanced) |
+| `src/learn/goals.ts` | Lesson answer checking by goal ("make a fork", "win material", …) |
+
+## Learning mode
+
+Lessons mix six step types: explanations with board arrows, "click the squares" exercises, goal-checked moves, quizzes, opening lines, and practice positions played out against Stockfish. Move steps state a goal, not a fixed answer. Any move that creates the fork, wins the material or delivers mate is accepted. A wrong move gets a grounded explanation, such as "After Qxd5, your queen can be captured by the rook on a5".
+
+After editing lessons, run:
+
+```bash
+npm run verify:lessons
+```
+
+It brute-forces every puzzle to prove it has a solution and that known trap moves are rejected.
+
+## Accounts & cloud sync (Supabase)
+
+Supabase project **chessmate** (`wtukjgoxdubozhtyqsiu`, Mumbai). The schema is in `supabase/migrations/`.
+
+- **Tables:** `profiles`, `games` (full coach report in `data` jsonb) and `lesson_progress`, where re-playing a lesson never lowers your best stars.
+- **Security:** row-level security on every table, so users can only read and write their own rows.
+- **Guest mode:** without an account, everything works and is stored in the browser.
+- **First sign-in:** guest games and lesson stars move into the account. After that, every finished game or lesson is pushed straight away. A local per-account cache keeps pages fast and lets them work offline.
+- **Client config:** set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, and in Vercel's environment variables for deploys. The publishable key is safe to expose; the row-level security policies protect the data.
+
+**One-time Supabase setting** (Dashboard → Authentication → URL Configuration): set the Site URL to your app's address and add every address you use (e.g. `http://localhost:5179`, `http://localhost:5173`, your Vercel URL) to Redirect URLs. Otherwise email-confirmation and password-reset links send people to `localhost:3000`.
+
+## Roadmap (next phases)
+
+- Puzzles generated from the player's own game mistakes
+- Google sign-in; custom SMTP for auth emails (Supabase's built-in mailer is rate-limited)
+- Puzzles generated from the player's own mistakes
+
+Credits: Stockfish 16 (GPLv3) via stockfish.js · cburnett pieces (BSD) via chessground.
