@@ -1,5 +1,7 @@
 # ChessMate — learn chess while you play
 
+**▶ Try it live: [chessmate-gold.vercel.app](https://chessmate-gold.vercel.app)**
+
 A beginner chess coach. After every move it explains what the move attacks, what it defends, which threats it creates or ignores, and whether there was something better. The explanation appears in the side panel and as arrows and highlights on the board.
 
 ## Run it
