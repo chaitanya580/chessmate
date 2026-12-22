@@ -202,7 +202,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
     say({ from: 'you', text: q });
     const quick = (QUICK_QUESTIONS as readonly string[]).includes(q) ? answerQuick(q, askCtx) : '';
     if (!aiAvailable || !settings.aiWording) {
-      say({ from: 'coach', text: quick || 'I can answer the suggested questions right now. Free-form questions need the AI coach to be configured on the server.' });
+      say({ from: 'coach', text: quick || 'I can answer the suggested questions right now. Free-form questions need the AI coach, which isn’t available for you at the moment.' });
       return;
     }
     setAsking(true);

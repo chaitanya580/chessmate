@@ -44,7 +44,10 @@ export function AuthDialog({ initial = 'signin', onClose }: { initial?: Mode; on
         setTimeout(onClose, 1200);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      // supabase-js reports an unreachable server as a retryable fetch error
+      const offline = err instanceof Error && (err.name === 'AuthRetryableFetchError' || /fetch/i.test(err.message));
+      setError(offline ? 'Accounts are temporarily unavailable. You can keep playing as a guest; your progress stays saved in this browser.'
+        : err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -91,6 +94,7 @@ export function AuthDialog({ initial = 'signin', onClose }: { initial?: Mode; on
             <button type="button" className="text-brand hover:underline" onClick={() => setMode('signin')}>Already have an account? Sign in</button>
           )}
         </div>
+        {mode === 'signup' && <p className="mt-4 text-xs text-muted">By creating an account you agree to the <a className="underline" href="#/terms" onClick={onClose}>terms</a> and <a className="underline" href="#/privacy" onClick={onClose}>privacy policy</a>.</p>}
         {mode === 'signup' && <p className="mt-4 text-xs text-muted">Anything you’ve played as a guest in this browser will be moved into your new account.</p>}
       </motion.form>
     </motion.div>

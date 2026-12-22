@@ -64,6 +64,18 @@ npm run verify:lessons
 
 It brute-forces every puzzle to prove it has a solution and that known trap moves are rejected.
 
+## Turning on the AI coach
+
+1. Apply `supabase/migrations/20261222090000_ai_usage_quota.sql` (daily limits: 120 explanations and 20 questions per player, 5,000 requests for the whole app).
+2. Set a monthly spend limit in the Claude Console.
+3. Set `ANTHROPIC_API_KEY` in Vercel and update the AI paragraph in `src/pages/Legal.tsx`.
+
+Only signed-in players can use it. If the login or the limit can't be checked, `/api/coach` refuses the request.
+
+## Monitoring
+
+Page counts: Vercel Web Analytics (no cookies). Browser crashes: `/api/error` writes them to the Vercel runtime logs; search for `client-crash`.
+
 ## Accounts & cloud sync (Supabase)
 
 Supabase project **chessmate** (`wtukjgoxdubozhtyqsiu`, Mumbai). The schema is in `supabase/migrations/`.

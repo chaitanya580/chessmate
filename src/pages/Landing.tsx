@@ -310,7 +310,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 text-sm text-muted md:flex-row md:items-center md:justify-between md:px-6">
           <Logo />
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
-            {[['/play', 'Play'], ['/learn', 'Learn'], ['/puzzles', 'Puzzles'], ['/progress', 'Progress'], ['/settings', 'Settings']].map(([p, l]) => (
+            {[['/play', 'Play'], ['/learn', 'Learn'], ['/puzzles', 'Puzzles'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/refunds', 'Refunds']].map(([p, l]) => (
               <button key={p} onClick={() => go(p)} className="hover:text-ink">{l}</button>
             ))}
           </nav>

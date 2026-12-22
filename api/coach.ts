@@ -1,9 +1,14 @@
 // Vercel Function: /api/coach
 // The language model never judges chess. It only rewords facts that Stockfish and the analysis
 // layer already verified, or answers questions using that same verified context.
+//
+// Every POST must carry a signed-in player's Supabase token, and is counted against a daily limit
+// in the database (consume_ai_quota). If either check can't be completed, the request is refused.
 import Anthropic from '@anthropic-ai/sdk';
+import { createClient } from '@supabase/supabase-js';
 
-const MODEL = 'claude-opus-5-5';
+const MODEL = 'claude-haiku-5-5'; // rewording verified facts is a small task: fast and cheap is enough
+const MAX_BODY = 8_000; // characters; real requests are ~1–3k
 
 const SYSTEM = `You are ChessMate's coach: warm, encouraging and clear, talking to a complete chess beginner.
 
@@ -14,21 +19,38 @@ Ground rules (very important):
 - Use plain language. Briefly explain any chess term you use (e.g. "a fork — one piece attacking two at once").
 - No markdown, no lists, no headings. Plain sentences only.`;
 
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const client = process.env.ANTHROPIC_API_KEY && SUPABASE_URL && SUPABASE_KEY ? new Anthropic({ maxRetries: 1, timeout: 20_000 }) : null;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
+/** Checks the login and uses up one request. Returns an error response, or null when allowed. */
+async function gate(request: Request, kind: 'explain' | 'chat'): Promise<Response | null> {
+  const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
+  if (!token) return json({ error: 'Sign in to use the AI coach.' }, 401);
+  // The database runs as this user, so it verifies the token itself and counts against the right account.
+  const db = createClient(SUPABASE_URL!, SUPABASE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data, error, status } = await db.rpc('consume_ai_quota', { p_kind: kind });
+  if (data === 'ok') return null;
+  if (data === 'user_limit') return json({ error: 'You have used today’s AI coach allowance.' }, 429);
+  if (data === 'app_limit') return json({ error: 'The AI coach is resting until tomorrow.' }, 429);
+  if (status === 401 || status === 403) return json({ error: 'Sign in to use the AI coach.' }, 401);
+  console.error('coach: quota check failed', error?.code, error?.message);
+  return json({ error: 'Coach unavailable' }, 503);
+}
+
 async function ask(prompt: string, maxTokens: number): Promise<string | null> {
-  const response = await client!.beta.messages.create({
+  const response = await client!.messages.create({
     model: MODEL,
     max_tokens: maxTokens,
     // Short rewording task: keep latency low.
     output_config: { effort: 'low' },
-    // If a safety classifier declines, let the API re-run on its recommended fallback model.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     system: SYSTEM,
     messages: [{ role: 'user', content: prompt }],
   });
@@ -38,45 +60,51 @@ async function ask(prompt: string, maxTokens: number): Promise<string | null> {
 }
 
 export async function GET() {
-  return json({ enabled: !!client, model: client ? MODEL : null });
+  return json({ enabled: !!client });
 }
 
 export async function POST(request: Request) {
-  if (!client) return json({ error: 'AI coach not configured (set ANTHROPIC_API_KEY).' }, 503);
+  if (!client) return json({ error: 'AI coach not configured on this server.' }, 503);
   let body: { mode?: string; facts?: unknown; fen?: string; question?: string; context?: unknown };
   try {
-    body = await request.json();
+    const raw = await request.text();
+    if (raw.length > MAX_BODY) return json({ error: 'Request too large' }, 413);
+    body = JSON.parse(raw) ?? {};
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
 
   try {
     if (body.mode === 'explain') {
+      const refused = await gate(request, 'explain');
+      if (refused) return refused;
       const text = await ask(
         `VERIFIED FACTS about the move just played (JSON):\n${JSON.stringify(body.facts)}\n\n` +
           `Write 2–3 short, friendly sentences explaining this move to a beginner. ` +
           `If side is "you", speak to the player about their own move; if "opponent", explain what the opponent's move means for the player. ` +
           `Mention the most important idea first. If a better move or a threat is listed, include it in one sentence.`,
-        600,
+        2000,
       );
       return json({ text });
     }
     if (body.mode === 'chat' && typeof body.question === 'string') {
+      const refused = await gate(request, 'chat');
+      if (refused) return refused;
       const question = body.question.slice(0, 500);
       const text = await ask(
         `VERIFIED CONTEXT for the current position (JSON):\n${JSON.stringify(body.context)}\n\n` +
           `The player asks: "${question}"\n\n` +
           `Answer in under 120 words using only the verified context. If the context includes "groundedAnswer", base your answer on it. ` +
           `If the question needs analysis that is not in the context (for example a long variation), say so honestly and suggest using the Hint button or the move explanations instead.`,
-        1200,
+        3000,
       );
       return json({ text });
     }
     return json({ error: 'Unknown mode' }, 400);
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return json({ error: 'Rate limited' }, 429);
-    if (err instanceof Anthropic.AuthenticationError) return json({ error: 'Invalid API key' }, 401);
-    if (err instanceof Anthropic.APIError) return json({ error: `Claude API error ${err.status ?? ''}` }, 502);
+    console.error('coach:', err instanceof Error ? err.message : err);
+    if (err instanceof Anthropic.APIError) return json({ error: 'Coach unavailable' }, 502);
     return json({ error: 'Coach unavailable' }, 500);
   }
 }

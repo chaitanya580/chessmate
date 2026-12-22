@@ -12,6 +12,9 @@ const PuzzlesPage = lazy(() => import('./pages/Puzzles').then((m) => ({ default:
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 const LearnPage = lazy(() => import('./pages/Lesson').then((m) => ({ default: m.LearnPage })));
 const LessonPage = lazy(() => import('./pages/Lesson').then((m) => ({ default: m.LessonPage })));
+const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
+import { isLegalPath } from './lib/legal';
+import { Analytics } from '@vercel/analytics/react';
 import { useAuth } from './lib/auth';
 import { onDataChange } from './lib/scope';
 import { useSettings } from './lib/settings';
@@ -40,10 +43,11 @@ function useHashRoute() {
 export default function App() {
   const [path, go] = useHashRoute();
   const [settings] = useSettings();
-  const [aiAvailable, setAiAvailable] = useState(false);
-  useEffect(() => { void coachAIAvailable().then(setAiAvailable); }, []);
-  const game = useGame({ aiCoach: aiAvailable && settings.aiWording, pauseAfterMove: settings.pauseAfterMove });
+  const [aiConfigured, setAiConfigured] = useState(false);
+  useEffect(() => { void coachAIAvailable().then(setAiConfigured); }, []);
   const auth = useAuth();
+  const aiAvailable = aiConfigured && !!auth.user;
+  const game = useGame({ aiCoach: aiAvailable && settings.aiWording, pauseAfterMove: settings.pauseAfterMove });
   const [authDialog, setAuthDialog] = useState<null | 'signin' | 'signup' | 'new-password'>(null);
   // Re-read locally cached data (games, lessons, puzzles) whenever sign-in/sync changes it.
   const [dataVersion, setDataVersion] = useState(0);
@@ -56,6 +60,7 @@ export default function App() {
 
   let page: React.ReactNode;
   if (path === '/' ) page = null;
+  else if (isLegalPath(path)) page = <LegalPage path={path} go={go} />;
   else if (path.startsWith('/play')) page = <PlayPage game={game} aiAvailable={aiAvailable} go={go} />;
   else if (path.startsWith('/learn/')) page = <LessonPage id={seg[2]} go={go} />;
   else if (path.startsWith('/learn')) page = <LearnPage key={dataVersion} go={go} />;
@@ -68,6 +73,8 @@ export default function App() {
 
   return (
     <Suspense fallback={<div className="grid min-h-screen place-items-center"><LogoMark size={40} className="animate-pulse" /></div>}>
+      {/* Cookieless page counts. Ids are stripped so a game's link is never recorded. */}
+      <Analytics route={path.replace(/^\/review\/.+/, '/review/[id]')} path={path.replace(/^\/review\/.+/, '/review')} />
       {path === '/' ? (
         <LandingPage go={go} />
       ) : (
