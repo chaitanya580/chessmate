@@ -1,10 +1,21 @@
-# ChessMate — learn chess while you play
+# ChessMate: learn chess while you play
 
 **▶ Try it live: [chessmate-gold.vercel.app](https://chessmate-gold.vercel.app)** · free, no account needed
 
 ![Three moves in ChessMate: the coach explains each one, warns about an attacked pawn and shows a better move](docs/demo.gif)
 
-A beginner chess coach. After every move it explains what the move attacks, what it defends, which threats it creates or ignores, and whether there was something better. The explanation appears in the side panel and as arrows and highlights on the board.
+Chess engines are good at telling beginners that a move was bad, and bad at telling them why. ChessMate is my attempt to fix that.
+
+You play against a computer that makes human mistakes. After every move, the coach tells you in plain English what you attacked, what you left undefended and whether there was something better, and shows it on the board with arrows.
+
+- **A reason for every move**, not just a score like -1.3
+- **20 short lessons**, from how the pieces move to sacrifices
+- **Puzzles from your own mistakes**
+- **Free, with no account needed**
+
+Found an explanation that is wrong or confusing? [Tell me which move](https://github.com/chaitanya580/chessmate/issues/new/choose) and I'll look into it. If ChessMate helps you, a star helps other beginners find it.
+
+Made by [Krishna Chaitanya Koduri](https://github.com/chaitanya580).
 
 ## Run it
 
@@ -52,7 +63,7 @@ The language model only receives the verified points and is told not to add clai
 | `src/game/useGame.ts` | Game loop (move → grade → bot reply), undo, resign, saving |
 | `src/components/Board.tsx` | Custom board: drag/click moves, promotion, arrows, piece inspector |
 | `src/pages/*` | Landing, Play, Review (post-game analysis), Dashboard, Learn + lesson player |
-| `src/learn/lessons.ts` | 16 lessons in three tracks (Beginner / Intermediate / Advanced) |
+| `src/learn/lessons.ts` | 20 lessons in three tracks (Beginner / Intermediate / Advanced) |
 | `src/learn/goals.ts` | Lesson answer checking by goal ("make a fork", "win material", …) |
 
 ## Learning mode
@@ -91,11 +102,11 @@ The schema is in `supabase/migrations/`.
 
 **One-time Supabase setting** (Dashboard → Authentication → URL Configuration): set the Site URL to your app's address and add every address you use (e.g. `http://localhost:5179`, `http://localhost:5173`, your Vercel URL) to Redirect URLs. Otherwise email-confirmation and password-reset links send people to `localhost:3000`.
 
-## Roadmap (next phases)
+## What's next
 
-- Puzzles generated from the player's own game mistakes
-- Google sign-in; custom SMTP for auth emails (Supabase's built-in mailer is rate-limited)
-- Puzzles generated from the player's own mistakes
+- Google sign-in, and a proper mail service for account emails
+- Explanations in other languages, starting with Hindi
+- The [open issues](https://github.com/chaitanya580/chessmate/issues), many of them good first contributions
 
 ## Use the explanations in your own app
 
