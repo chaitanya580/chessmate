@@ -10,6 +10,10 @@ Open an issue with:
 2. The move that was played.
 3. What ChessMate said, and what you expected.
 
+## Find something to work on
+
+Look for the [`good first issue`](https://github.com/chaitanya580/chessmate/labels/good%20first%20issue) label. Comment on the issue before you start, so two people don't do the same work.
+
 ## Change the code
 
 You need Node 22.
@@ -29,6 +33,13 @@ The app runs without any keys. Accounts and the AI coach are optional; see the [
 - Every chess claim must come from the rules of the board or from the engine, never from a language model.
 - Write for someone who learned the rules last week.
 - For a fix in `packages/chess-move-explainer`, add a test with the position that went wrong.
+
+## Release the package (maintainer)
+
+1. Change `version` in `packages/chess-move-explainer/package.json` and merge.
+2. Create a GitHub release with the tag `explainer-v` plus that version, such as `explainer-v0.1.1`.
+
+GitHub then tests and publishes it. This needs a trusted publisher on npm for the workflow `publish.yml`, which can only be added after the first version has been published by hand.
 
 ## Pull requests
 

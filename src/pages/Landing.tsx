@@ -6,6 +6,7 @@ import {
 import { Chess } from 'chess.js';
 import { Board } from '../components/Board';
 import { VerdictBadge } from '../components/bits';
+import { REPO_URL } from '../lib/links';
 import { computeFacts, type Arrow, type Highlight, type Verdict } from 'chess-move-explainer';
 import { BarList, Donut, LineChart } from '../ui/charts';
 import { Button, Logo, LogoMark, cx } from '../ui/primitives';
@@ -85,12 +86,6 @@ const FEATURES = [
   [Puzzle, 'Puzzles from your mistakes', 'Every position where you went wrong becomes a puzzle, so you practise exactly what you need.'],
   [Target, 'Opponents that blunder like people', 'The beginner bot makes realistic mistakes. You learn to spot them and punish them.'],
 ] as const;
-
-const SAMPLE_TESTIMONIALS = [
-  ['I’d watched hours of videos and still hung my queen. Seeing the red square before I moved fixed that in a week.', 'Sample learner A'],
-  ['The “why is this bad?” button is the first time chess analysis has actually made sense to me.', 'Sample learner B'],
-  ['My son plays a lesson every morning for the streak. He finally knows what a fork is.', 'Sample parent C'],
-];
 
 export function LandingPage({ go }: { go: (p: string) => void }) {
   const steps = useDemo();
@@ -273,25 +268,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
         </div>
       </section>
 
-      {/* 7. Testimonials (sample) */}
-      <section className="border-t border-line/60 py-24">
-        <div className="mx-auto max-w-6xl px-4 md:px-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="display text-2xl md:text-3xl">What learners say</h2>
-            <span className="rounded-full bg-learn/15 px-3 py-1 text-xs font-medium text-learn">Sample testimonials — placeholder content, not real users</span>
-          </div>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
-            {SAMPLE_TESTIMONIALS.map(([q, who]) => (
-              <figure key={who} className="border-l-2 border-lime pl-5">
-                <blockquote className="display text-lg leading-snug">“{q}”</blockquote>
-                <figcaption className="mt-3 text-sm text-muted">— {who} <span className="opacity-70">(sample)</span></figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Final CTA */}
+      {/* 7. Final CTA */}
       <section className="px-4 pb-24 md:px-6">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-brand px-6 py-16 text-center text-brand-ink md:py-20">
           <div className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-lime/25 blur-3xl" />
@@ -304,7 +281,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
         </div>
       </section>
 
-      {/* 9. Footer */}
+      {/* 8. Footer */}
       <footer className="border-t border-line/60 py-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 text-sm text-muted md:flex-row md:items-center md:justify-between md:px-6">
           <Logo />
@@ -312,6 +289,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
             {[['/play', 'Play'], ['/learn', 'Learn'], ['/puzzles', 'Puzzles'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/refunds', 'Refunds']].map(([p, l]) => (
               <button key={p} onClick={() => go(p)} className="hover:text-ink">{l}</button>
             ))}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-ink">Source code · Star on GitHub</a>
           </nav>
           <div className="text-xs">Engine: Stockfish 16 (GPLv3) · Pieces: cburnett (BSD) · © 2026 ChessMate</div>
         </div>
