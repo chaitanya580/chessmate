@@ -59,7 +59,7 @@ Pass `after: null` when the move ended the game.
 
 ## Limits
 
-- Tactics are found by looking at the board one move deep. A piece reported as hanging may be protected by a deeper tactic, and pinned defenders still count as defenders.
+- Tactics use board geometry and a shallow capture/recapture estimate. Hanging-piece checks exclude attackers that must break an absolute pin to capture, and check defenders for pins after each possible capture, since the capture can create or release a pin. Pinned pieces still control squares geometrically. This is not a full legal-move or exchange search: a piece reported as hanging may be protected by a deeper tactic.
 - Explanations are in English only.
 
 MIT licensed. Made for [ChessMate](https://chessmate-gold.vercel.app).
