@@ -1,8 +1,8 @@
 // Game controller: move → validate (chess.js) → Stockfish → analysis layer → coach report → bot reply.
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
-import { getEngine, type Analysis } from '../engine/stockfish';
-import { buildReport, type MoveReport } from '../coach/report';
+import { getEngine } from '../engine/stockfish';
+import { buildReport, type Analysis, type MoveReport } from 'chess-move-explainer';
 import { chooseBotMove, type Level } from '../coach/bot';
 import { summarize, type GameSummary } from '../coach/summary';
 import { saveGame, type SavedGame } from './storage';
@@ -133,6 +133,7 @@ export function useGame(opts: { aiCoach: boolean; pauseAfterMove?: boolean }) {
     const report = buildReport({
       ply: rec.ply, side: rec.side, fenBefore: rec.fenBefore, fenAfter: rec.fenAfter, uci: rec.uci,
       before, after, earlierTo: earlierTo(rec.color, rec.ply),
+      hintPrompt: 'Tap “Hint” if you get stuck.',
     });
     rec.report = report;
     rerender();

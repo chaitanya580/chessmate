@@ -1,6 +1,6 @@
 // Client for the optional language-model layer (/api/coach). The model only REWORDS facts that the
 // engine and analysis layer already verified; if the endpoint is not configured everything still works.
-import type { MoveReport } from './report';
+import type { MoveReport } from 'chess-move-explainer';
 import { supabase } from '../lib/supabase';
 
 let enabled: Promise<boolean> | null = null;

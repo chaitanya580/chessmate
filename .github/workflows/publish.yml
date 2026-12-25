@@ -1,0 +1,26 @@
+# Publishes chess-move-explainer when a release tagged explainer-v<version> is created.
+# Uses npm trusted publishing, so there is no npm token to store.
+name: Publish package
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'explainer-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "explainer-v$(node -p "require('./packages/chess-move-explainer/package.json').version")"
+      - run: npm test
+      - run: npm publish --workspace chess-move-explainer --access public

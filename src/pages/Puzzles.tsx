@@ -6,9 +6,8 @@ import { Board } from '../components/Board';
 import { Legend } from '../components/bits';
 import { checkMove, solutions } from '../learn/goals';
 import { gamePuzzles, loadPuzzleLog, logPuzzle, tacticPuzzles, type Puzzle } from '../learn/puzzles';
-import { computeFacts } from '../chess/analysis';
-import { describeBrief, type Arrow, type Highlight } from '../coach/report';
-import { getEngine, winPct } from '../engine/stockfish';
+import { computeFacts, describeBrief, winPct, type Arrow, type Highlight } from 'chess-move-explainer';
+import { getEngine } from '../engine/stockfish';
 import { Badge, Button, EmptyState, LogoMark, Segmented, ThinkingDots, cx } from '../ui/primitives';
 
 type Source = 'my-games' | 'tactics';

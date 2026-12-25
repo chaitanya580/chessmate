@@ -1,7 +1,7 @@
 // Lesson content. Positions are verified by scripts/verify-lessons (every puzzle has a solution,
 // every trap move fails), so editing a FEN here is safe as long as that check still passes.
 import type { Color, PieceSymbol, Square } from 'chess.js';
-import type { Arrow, Highlight } from '../coach/report';
+import type { Arrow, Highlight } from 'chess-move-explainer';
 import type { FindTarget, Goal } from './goals';
 
 export type Track = 'beginner' | 'intermediate' | 'advanced';

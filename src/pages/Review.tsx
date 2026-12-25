@@ -5,7 +5,7 @@ import { Board } from '../components/Board';
 import { EvalBar, EvalGraph, Legend, MoveStrip, VERDICT, VerdictBadge } from '../components/bits';
 import { getGame } from '../game/storage';
 import { LEVELS } from '../coach/bot';
-import type { Verdict } from '../coach/report';
+import type { Verdict } from 'chess-move-explainer';
 import { shapeReport, winChanceSentence } from '../coach/insights';
 import { LESSON_FOR_TAG, lessonById } from '../learn/lessons';
 import { Button, EmptyState, IconButton, LogoMark, ProgressRing, cx } from '../ui/primitives';

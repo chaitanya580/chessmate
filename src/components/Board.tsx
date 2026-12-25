@@ -2,8 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Chess, type Square } from 'chess.js';
 import { PIECE_IMG } from '../assets/pieces';
-import { fileRank, inspectPiece, toSq } from '../chess/analysis';
-import type { Arrow, Highlight } from '../coach/report';
+import { fileRank, inspectPiece, toSq, type Arrow, type Highlight } from 'chess-move-explainer';
 import { useSettings } from '../lib/settings';
 
 export interface BoardProps {

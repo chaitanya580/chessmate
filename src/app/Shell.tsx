@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
-  BarChart3, ChevronsLeft, ChevronsRight, GraduationCap, Home, LogIn, Puzzle, ScanSearch, Settings, Swords, type LucideIcon,
+  BarChart3, ChevronsLeft, ChevronsRight, GraduationCap, Home, LogIn, Puzzle, ScanSearch, Settings, Star, Swords, type LucideIcon,
 } from 'lucide-react';
 import { Logo, LogoMark, ProgressBar, ProgressRing, cx } from '../ui/primitives';
 import type { AuthApi } from '../lib/auth';
@@ -10,6 +10,7 @@ import { loadProgress } from '../learn/progress';
 import { learningLevel, today, xpByDay } from '../lib/activity';
 import { useSettings } from '../lib/settings';
 import { readJSON, writeJSON } from '../lib/scope';
+import { REPO_URL } from '../lib/links';
 
 export const NAV: { path: string; label: string; icon: LucideIcon; mobile?: boolean }[] = [
   { path: '/home', label: 'Home', icon: Home, mobile: true },
@@ -107,6 +108,12 @@ export function Shell({ path, go, auth, onSignIn, children }: { path: string; go
         </nav>
         <div className={cx('hidden', !collapsed && 'xl:block')}><ProfileBlock auth={auth} collapsed={false} onSignIn={onSignIn} go={go} /></div>
         <div className={cx('xl:hidden', collapsed && 'xl:block')}><ProfileBlock auth={auth} collapsed onSignIn={onSignIn} go={go} /></div>
+        <a
+          href={REPO_URL} target="_blank" rel="noreferrer" title="Star on GitHub" aria-label="Star ChessMate on GitHub"
+          className="mt-2 flex h-8 items-center justify-center gap-2 rounded-lg text-xs text-muted hover:bg-surface2/60 hover:text-ink"
+        >
+          <Star size={15} aria-hidden="true" /> <span className={cx('hidden', !collapsed && 'xl:inline')}>Star on GitHub</span>
+        </a>
         <button
           onClick={() => setCollapsed((c: boolean) => !c)}
           className="mt-2 hidden h-8 items-center justify-center gap-2 rounded-lg text-xs text-muted hover:bg-surface2/60 hover:text-ink xl:flex"

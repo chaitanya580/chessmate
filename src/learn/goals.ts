@@ -2,10 +2,8 @@
 // that achieves it on the real board is accepted — answers are verified, not hard-coded.
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
-  CENTER, NAME, VALUE, attacksFrom, boardOf, boardFromFen, computeFacts, fileRank, hangInfo, hangingPieces, label, other,
-  type Board, type MoveFacts,
-} from '../chess/analysis';
-import { describeBrief } from '../coach/report';
+  CENTER, NAME, VALUE, attacksFrom, boardOf, boardFromFen, computeFacts, fileRank, hangInfo, hangingPieces, label, other, describeBrief, type Board, type MoveFacts,
+} from 'chess-move-explainer';
 
 export type Goal =
   | 'any' | 'check' | 'mate' | 'fork' | 'pin' | 'skewer' | 'discovered' | 'win-material'

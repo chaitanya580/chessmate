@@ -5,10 +5,9 @@ import {
   ArrowUp, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, HelpCircle, Lightbulb, MousePointerClick, RotateCcw, ScanSearch, Shield, ShieldAlert, Sparkles, Swords, TriangleAlert,
 } from 'lucide-react';
 import type { PlyRecord } from '../game/useGame';
-import type { MoveReport } from '../coach/report';
+import { inspectPiece, label as pieceLabel, type MoveReport } from 'chess-move-explainer';
 import { shapeReport, winChanceSentence } from '../coach/insights';
 import { QUICK_QUESTIONS } from '../coach/questions';
-import { inspectPiece, label as pieceLabel } from '../chess/analysis';
 import { LogoMark, ThinkingDots, cx } from '../ui/primitives';
 import { VerdictBadge } from './bits';
 import { Terms, sanToWords } from '../coach/plain';

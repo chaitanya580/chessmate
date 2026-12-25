@@ -8,8 +8,7 @@ import { LESSONS, START, TRACKS, lessonById, type Lesson, type Step, type Track 
 import { checkMove, findTargets, solutions } from '../learn/goals';
 import { completeLesson, loadProgress, nextLesson, starsFor } from '../learn/progress';
 import { iconFor } from '../learn/icons';
-import { computeFacts } from '../chess/analysis';
-import { describeBrief, type Arrow, type Highlight } from '../coach/report';
+import { computeFacts, describeBrief, type Arrow, type Highlight } from 'chess-move-explainer';
 import { getEngine } from '../engine/stockfish';
 import { Button, LogoMark, ProgressBar, ProgressRing, cx } from '../ui/primitives';
 import { XP } from '../lib/activity';

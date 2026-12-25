@@ -1,8 +1,8 @@
-// Turns verified facts (analysis.ts) + engine numbers (stockfish.ts) into a coach report:
+// Turns verified facts (analysis.ts) + engine numbers (engine.ts) into a coach report:
 // a verdict, short explanations, and the arrows/highlights drawn on the board.
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { NAME, VALUE, attackersOf, computeFacts, hangingPieces, label, type MoveFacts } from '../chess/analysis';
-import { MATE_CP, winPct, type Analysis } from '../engine/stockfish';
+import { NAME, VALUE, attackersOf, computeFacts, hangingPieces, label, type MoveFacts } from './analysis.js';
+import { MATE_CP, winPct, type Analysis } from './engine.js';
 
 export type Verdict = 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'forced' | 'checkmate';
 export type Side = 'you' | 'opponent';
@@ -36,17 +36,7 @@ export interface MoveReport {
   llmText?: string;
 }
 
-export const VERDICT_META: Record<Verdict, { label: string; color: string; icon: string }> = {
-  best: { label: 'Best move', color: 'text-emerald-400 bg-emerald-500/15', icon: '★' },
-  excellent: { label: 'Excellent', color: 'text-emerald-400 bg-emerald-500/15', icon: '!' },
-  good: { label: 'Good', color: 'text-sky-400 bg-sky-500/15', icon: '✓' },
-  forced: { label: 'Only move', color: 'text-slate-400 bg-slate-500/15', icon: '→' },
-  inaccuracy: { label: 'Inaccuracy', color: 'text-amber-400 bg-amber-500/15', icon: '?!' },
-  mistake: { label: 'Mistake', color: 'text-orange-400 bg-orange-500/15', icon: '?' },
-  blunder: { label: 'Blunder', color: 'text-rose-400 bg-rose-500/15', icon: '??' },
-  checkmate: { label: 'Checkmate', color: 'text-emerald-400 bg-emerald-500/15', icon: '#' },
-};
-
+/** Move accuracy (0-100) from win probability lost (Lichess formula). */
 export const moveAccuracy = (loss: number) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -58,11 +48,11 @@ export function describeBrief(f: MoveFacts, owner: 'your' | 'their'): string {
   const theirs = owner === 'your' ? "your opponent's" : 'your';
   const parts: string[] = [];
   if (f.isMate) return 'delivers checkmate';
-  if (f.captured) parts.push(`captures ${theirs} ${NAME[f.captured]} on ${f.to}`);
+  if (f.captured) parts.push(`captures ${theirs} ${NAME[f.captured]} on ${f.capturedOn}`);
   if (f.fork) parts.push(`forks the ${list(f.fork.map((s) => NAME[boardPieceAt(f, s)]))}`);
   else if (f.isCheck) parts.push('gives check');
   if (f.pins[0]) parts.push(`pins the ${NAME[pieceOn(f, f.pins[0].front)]}`);
-  if (!f.captured && f.attacks[0]) parts.push(`attacks the ${label(f.attacks[0].piece, f.attacks[0].square)}`);
+  if (!f.captured && !f.fork && f.attacks[0]) parts.push(`attacks the ${label(f.attacks[0].piece, f.attacks[0].square)}`);
   if (f.threatsSolved[0]) parts.push(`saves ${owner} ${label(f.threatsSolved[0].piece, f.threatsSolved[0].square)}`);
   if (f.development === 'castle') parts.push(`gets ${owner} king to safety`);
   if (f.development === 'develop') parts.push('develops a new piece');
@@ -95,11 +85,15 @@ export interface BuildArgs {
   uci: string;
   before: Analysis;
   after: Analysis | null; // null when the game ended
-  earlierTo: Square[];
+  /** Squares this side moved pieces to earlier in the game. Used to spot moving a piece twice in the opening. */
+  earlierTo?: Square[];
+  /** Added when the player has a strong reply, e.g. 'Tap "Hint" if you get stuck.' */
+  hintPrompt?: string;
 }
 
 export function buildReport(a: BuildArgs): MoveReport {
-  const f = facts(a.fenBefore, a.uci, a.earlierTo)!;
+  const f = facts(a.fenBefore, a.uci, a.earlierTo);
+  if (!f) throw new Error(`Illegal move ${a.uci} in position ${a.fenBefore}`);
   const me = f.color;
   const sign = me === 'w' ? 1 : -1;
   const own = a.side === 'you' ? 'your' : 'their';
@@ -142,7 +136,7 @@ export function buildReport(a: BuildArgs): MoveReport {
   else if (f.isDraw) P('warn', 'The game is a draw (repetition, insufficient material or the 50-move rule).');
   if (f.castle) P('good', `Castling ${f.castle} tucks ${own} king behind a wall of pawns and brings a rook toward the centre.`);
   if (f.promotion) P('good', `The pawn reached the last rank and became a ${NAME[f.promotion]}!`);
-  if (f.captured) P('attack', `Captures ${theirs} ${NAME[f.captured]} on ${f.to} (worth ${pts(VALUE[f.captured])}).`);
+  if (f.captured) P('attack', `Captures ${theirs} ${NAME[f.captured]} on ${f.capturedOn} (worth ${pts(VALUE[f.captured])}).`);
 
   // ---- Tactics ----
   if (f.fork) {
@@ -264,9 +258,9 @@ export function buildReport(a: BuildArgs): MoveReport {
       } else {
         hint = { san: rf.san, uci: reply, why: describeBrief(rf, 'your') };
         if (verdict === 'mistake' || verdict === 'blunder')
-          P('idea', oppMates || (mateAfter !== null && Math.sign(mateAfter) === -sign)
-            ? 'Your opponent blundered — there is a forced checkmate for you! Tap “Hint” if you get stuck.'
-            : 'Your opponent made a mistake — there is a strong reply. Look for captures, checks and threats, or tap “Hint”.');
+          P('idea', (oppMates || (mateAfter !== null && Math.sign(mateAfter) === -sign)
+            ? 'Your opponent blundered — there is a forced checkmate for you!'
+            : 'Your opponent made a mistake — there is a strong reply. Look for captures, checks and threats.') + (a.hintPrompt ? ` ${a.hintPrompt}` : ''));
       }
     }
   }
@@ -333,5 +327,3 @@ function dedupeArrows(a: Arrow[]) {
 
 export const fmtEval = (cp: number, mate: number | null) =>
   mate !== null ? (mate === 0 ? '#' : `M${Math.abs(mate)}`) : `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`;
-
-export const cap1 = cap;
