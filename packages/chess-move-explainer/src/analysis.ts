@@ -68,12 +68,46 @@ export function attackersOf(b: Board, target: Square, color: Color): Square[] {
   return res;
 }
 
+/** Whether a geometric capture avoids leaving an absolute pin ray. This is not a full legal-move test. */
+function respectsPin(b: Board, from: Square, target: Square): boolean {
+  const p = b.get(from)!;
+  if (p.type === 'k') return true;
+  const king = [...b].find(([, piece]) => piece.color === p.color && piece.type === 'k')?.[0];
+  if (!king) return true;
+  const [kf, kr] = fileRank(king);
+  const [f, r] = fileRank(from);
+  const dx = f - kf, dy = r - kr;
+  if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return true;
+  const df = Math.sign(dx), dr = Math.sign(dy);
+  let found = false;
+  for (let nf = kf + df, nr = kr + dr; nf >= 0 && nf < 8 && nr >= 0 && nr < 8; nf += df, nr += dr) {
+    const sq = toSq(nf, nr);
+    const piece = b.get(sq);
+    if (!piece) continue;
+    if (!found) {
+      if (sq !== from) return true;
+      found = true;
+    } else {
+      const diagonal = df !== 0 && dr !== 0;
+      if (piece.color === p.color || !(piece.type === 'q' || piece.type === (diagonal ? 'b' : 'r'))) return true;
+      const [tf, tr] = fileRank(target);
+      // A pinned piece may stay between its king and the pinner, or capture the pinner.
+      const tx = tf - kf, ty = tr - kr;
+      return tx * dr === ty * df && tx * df + ty * dr > 0 &&
+        tx * df + ty * dr <= (nf - kf) * df + (nr - kr) * dr;
+    }
+  }
+  return true;
+}
+
 export interface HangInfo {
   square: Square;
   piece: PieceSymbol;
   attackers: Square[];
+  /** Recaptures available against the selected threatening attacker. */
   defenders: Square[];
   reason: 'undefended' | 'cheaper-attacker';
+  /** Cheapest capture that meets the hanging-piece heuristic. */
   cheapest: Square;
 }
 
@@ -81,14 +115,30 @@ export interface HangInfo {
 export function hangInfo(b: Board, s: Square): HangInfo | null {
   const p = b.get(s);
   if (!p || p.type === 'k') return null;
-  const defenders = attackersOf(b, s, p.color);
-  let attackers = attackersOf(b, s, other(p.color));
-  if (defenders.length) attackers = attackers.filter((a) => b.get(a)!.type !== 'k');
-  if (!attackers.length) return null;
-  const cheapest = attackers.reduce((m, a) => (VALUE[b.get(a)!.type] < VALUE[b.get(m)!.type] ? a : m));
-  if (!defenders.length) return { square: s, piece: p.type, attackers, defenders, reason: 'undefended', cheapest };
-  if (VALUE[b.get(cheapest)!.type] < VALUE[p.type]) return { square: s, piece: p.type, attackers, defenders, reason: 'cheaper-attacker', cheapest };
-  return null;
+  const attackers: Square[] = [];
+  let threat: { attacker: Square; defenders: Square[] } | undefined;
+  for (const a of attackersOf(b, s, other(p.color))) {
+    if (!respectsPin(b, a, s)) continue;
+    const attacker = b.get(a)!;
+    const after = new Map(b);
+    after.delete(a);
+    after.set(s, attacker);
+    const controls = attackersOf(after, s, p.color);
+    // Even pinned pieces control squares against the opposing king.
+    if (attacker.type === 'k' && controls.length) continue;
+    attackers.push(a);
+    const defenders = controls.filter(d => respectsPin(after, d, s));
+    // Test recaptures on this specific capture's board: the pinner might have moved.
+    if ((!defenders.length || VALUE[attacker.type] < VALUE[p.type]) &&
+        (!threat || VALUE[attacker.type] < VALUE[b.get(threat.attacker)!.type])) {
+      threat = { attacker: a, defenders };
+    }
+  }
+  if (!threat) return null;
+  return {
+    square: s, piece: p.type, attackers, defenders: threat.defenders,
+    reason: threat.defenders.length ? 'cheaper-attacker' : 'undefended', cheapest: threat.attacker,
+  };
 }
 
 export function hangingPieces(b: Board, color: Color): HangInfo[] {
