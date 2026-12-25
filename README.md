@@ -4,7 +4,11 @@
 
 ![Three moves in ChessMate: the coach explains each one, warns about an attacked pawn and shows a better move](docs/demo.gif)
 
-Chess engines are good at telling beginners that a move was bad, and bad at telling them why. ChessMate is my attempt to fix that.
+## Why I made this
+
+I used to watch people who were new to chess play live games on Chess.com. They were up against players who already knew the basic strategies, and a live game doesn't stop to explain what just happened. I wanted something that helps them improve and understand how strategies are made, so I built ChessMate.
+
+## What it does
 
 You play against a computer that makes human mistakes. After every move, the coach tells you in plain English what you attacked, what you left undefended and whether there was something better, and shows it on the board with arrows.
 
