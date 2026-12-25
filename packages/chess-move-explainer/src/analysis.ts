@@ -146,6 +146,8 @@ export interface MoveFacts {
   color: Color;
   moveNumber: number;
   captured?: PieceSymbol;
+  /** Where the captured piece stood. Differs from `to` only for en passant. */
+  capturedOn?: Square;
   promotion?: PieceSymbol;
   castle?: 'kingside' | 'queenside';
   isCheck: boolean;
@@ -319,6 +321,7 @@ export function computeFacts(fenBefore: string, move: { from: string; to: string
     color: me,
     moveNumber,
     captured: m.captured,
+    capturedOn: m.isEnPassant() ? toSq(fileRank(m.to)[0], fileRank(m.from)[1]) : m.captured && m.to,
     promotion: m.promotion,
     castle: m.isKingsideCastle() ? 'kingside' : m.isQueensideCastle() ? 'queenside' : undefined,
     isCheck,

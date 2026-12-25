@@ -10,6 +10,7 @@ A beginner chess coach. After every move it explains what the move attacks, what
 npm install
 node scripts/copy-stockfish.mjs   # copies the Stockfish WASM engine into public/ (runs automatically if install scripts are allowed)
 npm run dev                       # http://localhost:5173
+npm test                          # tests for the move explanations
 ```
 
 Optional, for AI-written explanations and free-form "Ask coach" chat: copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it the app uses its built-in template coach. Every chess claim is the same either way; only the wording changes.
@@ -28,9 +29,9 @@ Deploy: push to Vercel. `api/coach.ts` becomes a serverless function automatical
 
 ```
 move ─► chess.js (legal?) ─► Stockfish 16 (eval before/after, best move, opponent's best reply)
-     ─► src/chess/analysis.ts (attacks, defenders, hanging pieces, forks, pins, skewers,
+     ─► chess-move-explainer: analysis.ts (attacks, defenders, hanging pieces, forks, pins, skewers,
                                 discovered attacks, checks, development, centre, king safety)
-     ─► src/coach/report.ts   (verdict from win-probability loss, explanation points, arrows/highlights)
+     ─► chess-move-explainer: report.ts (verdict from win-probability loss, explanation points, arrows/highlights)
      ─► optional api/coach.ts (Claude rewords the verified points — never judges the move)
 ```
 
@@ -41,8 +42,8 @@ The language model only receives the verified points and is told not to add clai
 | Path | What it does |
 |---|---|
 | `src/engine/stockfish.ts` | Web Worker wrapper; MultiPV analysis, scores normalised to White's view |
-| `src/chess/analysis.ts` | Deterministic tactic and safety detection |
-| `src/coach/report.ts` | Move verdicts + explanations + board visuals |
+| `packages/chess-move-explainer/src/analysis.ts` | Deterministic tactic and safety detection |
+| `packages/chess-move-explainer/src/report.ts` | Move verdicts + explanations + board visuals |
 | `src/coach/bot.ts` | Human-like opponent (samples engine lines, makes realistic mistakes) |
 | `src/coach/summary.ts` | Post-game report: accuracy, turning point, strengths, improvements |
 | `src/coach/questions.ts` | Grounded answers for "Ask coach" |
@@ -78,7 +79,7 @@ Page counts: Vercel Web Analytics (no cookies). Browser crashes: `/api/error` wr
 
 ## Accounts & cloud sync (Supabase)
 
-Supabase project **chessmate** (`wtukjgoxdubozhtyqsiu`, Mumbai). The schema is in `supabase/migrations/`.
+The schema is in `supabase/migrations/`.
 
 - **Tables:** `profiles`, `games` (full coach report in `data` jsonb) and `lesson_progress`, where re-playing a lesson never lowers your best stars.
 - **Security:** row-level security on every table, so users can only read and write their own rows.
@@ -94,4 +95,16 @@ Supabase project **chessmate** (`wtukjgoxdubozhtyqsiu`, Mumbai). The schema is i
 - Google sign-in; custom SMTP for auth emails (Supabase's built-in mailer is rate-limited)
 - Puzzles generated from the player's own mistakes
 
-Credits: Stockfish 16 (GPLv3) via stockfish.js · cburnett pieces (BSD) via chessground.
+## Use the explanations in your own app
+
+The code that explains moves is a separate package, [`chess-move-explainer`](packages/chess-move-explainer), under the MIT licence. It works in Node and the browser, with any engine.
+
+## Contributing
+
+Bug reports, wrong explanations and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+- The app is [GPL-3.0](LICENSE), because it ships with the Stockfish engine.
+- [`packages/chess-move-explainer`](packages/chess-move-explainer) is [MIT](packages/chess-move-explainer/LICENSE).
+- Other people's work included here is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

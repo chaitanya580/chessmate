@@ -1,6 +1,6 @@
 // Shapes a verified MoveReport into the coach's conversational format:
 // one friendly line, then up to three compact insights (Attacking / Defending / Strategy).
-import type { CoachPoint, MoveReport, Verdict } from './report';
+import type { CoachPoint, MoveReport, Verdict } from 'chess-move-explainer';
 
 const OPENER: Record<Verdict, string> = {
   best: 'Excellent — that’s exactly what a strong player would play.',

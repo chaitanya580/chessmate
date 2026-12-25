@@ -1,7 +1,6 @@
 // Post-game analysis: aggregates the per-move reports into a coach's game summary.
 import type { Color } from 'chess.js';
-import type { MoveReport, Verdict } from './report';
-import { winPct } from '../engine/stockfish';
+import { winPct, type MoveReport, type Verdict } from 'chess-move-explainer';
 
 export interface GameSummary {
   totalMoves: number;

@@ -2,7 +2,7 @@
 // from the engine's candidate lines (and sometimes play a "natural looking" but unchecked move),
 // so beginners face realistic mistakes they can learn to punish.
 import { Chess } from 'chess.js';
-import type { Analysis } from '../engine/stockfish';
+import type { Analysis } from 'chess-move-explainer';
 
 export type Level = 'beginner' | 'easy' | 'intermediate' | 'advanced';
 

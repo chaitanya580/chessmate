@@ -11,7 +11,8 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "noUnusedLocals": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "chess-move-explainer": ["./packages/chess-move-explainer/src/index.ts"] }
   },
   "include": ["src", "api", "vite.config.ts"]
 }

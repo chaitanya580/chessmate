@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 /** Serves api/coach.ts during `npm run dev` exactly as Vercel does in production. */
 function apiDev(): Plugin {
@@ -32,5 +33,9 @@ function apiDev(): Plugin {
 
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
-  return { plugins: [react(), apiDev()] };
+  return {
+    plugins: [react(), apiDev()],
+    // Use the package's source directly, so the app never needs it built first.
+    resolve: { alias: { 'chess-move-explainer': fileURLToPath(new URL('./packages/chess-move-explainer/src/index.ts', import.meta.url)) } },
+  };
 });

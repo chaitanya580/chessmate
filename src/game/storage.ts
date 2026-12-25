@@ -1,6 +1,6 @@
 // Game history. Stored locally (per account scope) and mirrored to Supabase when signed in.
 import type { Color } from 'chess.js';
-import type { MoveReport } from '../coach/report';
+import type { MoveReport } from 'chess-move-explainer';
 import type { GameSummary } from '../coach/summary';
 import type { Level } from '../coach/bot';
 import { hooks, readJSON, removeKey, scopedKey, writeJSON } from '../lib/scope';

@@ -6,8 +6,7 @@ import {
 import { Chess } from 'chess.js';
 import { Board } from '../components/Board';
 import { VerdictBadge } from '../components/bits';
-import { computeFacts } from '../chess/analysis';
-import type { Arrow, Highlight, Verdict } from '../coach/report';
+import { computeFacts, type Arrow, type Highlight, type Verdict } from 'chess-move-explainer';
 import { BarList, Donut, LineChart } from '../ui/charts';
 import { Button, Logo, LogoMark, cx } from '../ui/primitives';
 

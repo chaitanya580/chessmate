@@ -1,7 +1,7 @@
 // Safety net for beginners: before a move is played, check (on the real board) whether it would
 // leave one of your pieces capturable for free. Fair trades and checkmates are never flagged.
 import type { Square } from 'chess.js';
-import { NAME, VALUE, computeFacts, label, type HangInfo } from '../chess/analysis';
+import { NAME, VALUE, computeFacts, label, type HangInfo } from 'chess-move-explainer';
 
 export function moveRisk(fen: string, from: Square, to: Square, promotion?: string): string | null {
   const f = computeFacts(fen, { from, to, promotion });

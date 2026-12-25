@@ -1,9 +1,9 @@
 // Grounded answers for the "Ask the coach" panel. Quick questions are answered deterministically from
 // the board + engine; free-form questions go to the language model with the same verified context.
 import { Chess, type Color } from 'chess.js';
-import { boardFromFen, computeFacts, hangingPieces, label, material, NAME, other } from '../chess/analysis';
-import { describeBrief, fmtEval, type MoveReport } from './report';
-import type { Analysis } from '../engine/stockfish';
+import {
+  boardFromFen, computeFacts, hangingPieces, label, material, NAME, other, describeBrief, fmtEval, type MoveReport, type Analysis,
+} from 'chess-move-explainer';
 
 export const QUICK_QUESTIONS = [
   'What is the best move here?',

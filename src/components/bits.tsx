@@ -2,9 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Color } from 'chess.js';
 import { motion } from 'framer-motion';
 import { PIECE_IMG } from '../assets/pieces';
-import { VALUE } from '../chess/analysis';
-import { fmtEval, type MoveReport, type Verdict } from '../coach/report';
-import { winPct } from '../engine/stockfish';
+import { VALUE, fmtEval, winPct, type MoveReport, type Verdict } from 'chess-move-explainer';
 import { Badge, ThinkingDots, cx, type Tone } from '../ui/primitives';
 
 export const VERDICT: Record<Verdict, { label: string; tone: Tone; mark: string }> = {
