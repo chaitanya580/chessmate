@@ -68,6 +68,19 @@ export function attackersOf(b: Board, target: Square, color: Color): Square[] {
   return res;
 }
 
+/** True if the piece on `from` can legally capture on `target`: simulating the capture must not leave its own king in check (absolute pin). Captures along the pin line stay legal. */
+export function canCapture(b: Board, from: Square, target: Square): boolean {
+  const p = b.get(from);
+  if (!p) return false;
+  const sim: Board = new Map(b);
+  sim.delete(from);
+  sim.set(target, p);
+  for (const [sq, piece] of sim) {
+    if (piece.type === 'k' && piece.color === p.color) return attackersOf(sim, sq, other(p.color)).length === 0;
+  }
+  return true;
+}
+
 export interface HangInfo {
   square: Square;
   piece: PieceSymbol;
@@ -81,8 +94,8 @@ export interface HangInfo {
 export function hangInfo(b: Board, s: Square): HangInfo | null {
   const p = b.get(s);
   if (!p || p.type === 'k') return null;
-  const defenders = attackersOf(b, s, p.color);
-  let attackers = attackersOf(b, s, other(p.color));
+  const defenders = attackersOf(b, s, p.color).filter(d => canCapture(b, d, s));
+  let attackers = attackersOf(b, s, other(p.color)).filter(a => canCapture(b, a, s));
   if (defenders.length) attackers = attackers.filter((a) => b.get(a)!.type !== 'k');
   if (!attackers.length) return null;
   const cheapest = attackers.reduce((m, a) => (VALUE[b.get(a)!.type] < VALUE[b.get(m)!.type] ? a : m));
