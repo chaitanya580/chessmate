@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { MATE_CP, buildReport, computeFacts, describeBrief, fmtEval, inspectPiece, mateToCp, moveAccuracy, winPct } from '../dist/index.js';
+import { MATE_CP, boardOf, buildReport, computeFacts, describeBrief, fmtEval, hangInfo, inspectPiece, mateToCp, moveAccuracy, winPct } from '../dist/index.js';
 
 const START = new Chess().fen();
 const play = (fen, uci) => computeFacts(fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -68,6 +68,77 @@ test('hanging pieces: created, solved and ignored', () => {
   const danger = '3qk3/8/8/3N4/8/8/8/4K3 w - - 0 20';
   assert.deepEqual(play(danger, 'd5c3').threatsSolved, [{ square: 'd5', piece: 'n' }]);
   assert.deepEqual(play(danger, 'e1f1').threatsIgnored.map((h) => h.square), ['d5']);
+});
+
+test('hanging pieces: a pinned knight or pawn cannot recapture off its pin line', () => {
+  for (const [fen, defender] of [
+    ['k3rr2/8/8/8/5P2/8/4N3/4K3 b - - 0 1', 'e2'],
+    ['k3rr2/8/8/8/5P2/4P3/8/4K3 b - - 0 1', 'e3'],
+  ]) {
+    const c = new Chess(fen);
+    const b = boardOf(c);
+    assert.deepEqual(inspectPiece(fen, 'f4').defendedBy, [defender], 'geometric control is unchanged');
+    c.move({ from: 'f8', to: 'f4' });
+    assert.throws(() => c.move({ from: defender, to: 'f4' }));
+    assert.deepEqual(hangInfo(b, 'f4'), {
+      square: 'f4', piece: 'p', attackers: ['f8'], defenders: [], reason: 'undefended', cheapest: 'f8',
+    });
+  }
+  const unpinned = new Chess('k4r2/8/8/8/5P2/8/4N3/4K3 b - - 0 1');
+  assert.equal(hangInfo(boardOf(unpinned), 'f4'), null);
+  unpinned.move({ from: 'f8', to: 'f4' });
+  assert.equal(unpinned.move({ from: 'e2', to: 'f4' }).san, 'Nxf4');
+});
+
+test('hanging pieces: a pinned attacker can capture on the pin ray but not off it', () => {
+  const off = new Chess('4k3/4n3/8/5P2/8/8/8/K3R3 b - - 0 1');
+  assert.throws(() => off.move({ from: 'e7', to: 'f5' }));
+  assert.equal(hangInfo(boardOf(off), 'f5'), null);
+  for (const [fen, from, to] of [
+    ['4k3/4r3/8/8/8/8/8/K3R3 b - - 0 1', 'e7', 'e1'],
+    ['k7/8/8/8/8/4b3/3P4/2K5 w - - 0 1', 'd2', 'e3'],
+  ]) {
+    const c = new Chess(fen);
+    assert.equal(hangInfo(boardOf(c), to)?.cheapest, from);
+    assert.equal(c.move({ from, to }).to, to);
+  }
+});
+
+test('hanging pieces: a recapture along a resulting pin or after its release is legal', () => {
+  for (const [fen, attacker, target, defender] of [
+    ['k3r3/8/8/8/8/4P3/4R3/4K3 b - - 0 1', 'e8', 'e3', 'e2'],
+    ['k7/8/8/4r2N/8/8/4B3/4K3 b - - 0 1', 'e5', 'h5', 'e2'],
+  ]) {
+    const c = new Chess(fen);
+    assert.equal(hangInfo(boardOf(c), target), null);
+    c.move({ from: attacker, to: target });
+    assert.equal(c.move({ from: defender, to: target }).to, target);
+  }
+  const revealed = new Chess('k3r3/8/8/8/4n3/6P1/4N3/4K3 b - - 0 1');
+  const revealedBoard = boardOf(revealed);
+  revealed.move({ from: 'e4', to: 'g3' });
+  assert.throws(() => revealed.move({ from: 'e2', to: 'g3' }));
+  assert.equal(hangInfo(revealedBoard, 'g3')?.reason, 'undefended', 'a capture can reveal a pin');
+  const c = new Chess('k6q/8/8/4r2N/8/8/4B3/4K3 b - - 0 1');
+  const b = boardOf(c);
+  const snapshot = [...b];
+  c.move({ from: 'e5', to: 'h5' });
+  assert.equal(c.move({ from: 'e2', to: 'h5' }).san, 'Bxh5');
+  c.undo(); c.undo();
+  c.move({ from: 'h8', to: 'h5' });
+  assert.throws(() => c.move({ from: 'e2', to: 'h5' }));
+  // The cheaper rook releases the pin, but the queen has an undefended capture.
+  assert.deepEqual(hangInfo(b, 'h5'), {
+    square: 'h5', piece: 'n', attackers: ['h8', 'e5'], defenders: [], reason: 'undefended', cheapest: 'h8',
+  });
+  assert.deepEqual([...b], snapshot, 'hypothetical captures do not mutate the input board');
+});
+
+test('hanging pieces: pinned pieces still control a square against the opposing king', () => {
+  const c = new Chess('4r3/8/8/5k2/5P2/8/4N3/4K3 b - - 0 1');
+  assert.deepEqual(inspectPiece(c.fen(), 'f4').defendedBy, ['e2']);
+  assert.throws(() => c.move({ from: 'f5', to: 'f4' }));
+  assert.equal(hangInfo(boardOf(c), 'f4'), null);
 });
 
 test('en passant names the square the captured pawn stood on', () => {
