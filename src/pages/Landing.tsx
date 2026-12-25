@@ -6,7 +6,7 @@ import {
 import { Chess } from 'chess.js';
 import { Board } from '../components/Board';
 import { VerdictBadge } from '../components/bits';
-import { REPO_URL } from '../lib/links';
+import { AUTHOR, AUTHOR_URL, REPO_URL } from '../lib/links';
 import { computeFacts, type Arrow, type Highlight, type Verdict } from 'chess-move-explainer';
 import { BarList, Donut, LineChart } from '../ui/charts';
 import { Button, Logo, LogoMark, cx } from '../ui/primitives';
@@ -16,15 +16,15 @@ const DEMO: { uci: string; verdict: Verdict; text: string; attacking?: string; d
   { uci: 'e2e4', verdict: 'best', text: 'Great start! Your pawn takes the centre.', attacking: 'The pawn now controls d5 and f5.', strategy: 'Centre pawns open lines for your queen and bishop.' },
   { uci: 'e7e5', verdict: 'good', text: 'Black mirrors you and claims the centre too.' },
   { uci: 'g1f3', verdict: 'best', text: 'Nice move! Your knight develops toward the centre.', attacking: 'The knight attacks the pawn on e5.', strategy: 'Developing knights early prepares you to castle.' },
-  { uci: 'd7d6', verdict: 'good', text: 'Black defends e5 with a pawn — solid, a little passive.', defending: 'The d6 pawn protects e5.' },
-  { uci: 'f1c4', verdict: 'best', text: 'Your bishop aims straight at f7.', attacking: 'It eyes f7 — the weakest square near Black’s king.', strategy: 'f7 is only protected by the king early in the game.' },
+  { uci: 'd7d6', verdict: 'good', text: 'Black defends e5 with a pawn. It’s solid but a little passive.', defending: 'The d6 pawn protects e5.' },
+  { uci: 'f1c4', verdict: 'best', text: 'Your bishop aims straight at f7.', attacking: 'It eyes f7, the weakest square near Black’s king.', strategy: 'f7 is only protected by the king early in the game.' },
   { uci: 'c8g4', verdict: 'good', text: 'Black pins your knight to your queen!', danger: 'If the knight on f3 moves, the bishop can take your queen on d1.' },
-  { uci: 'b1c3', verdict: 'good', text: 'Another piece developed.', strategy: 'Two knights out, bishop active — you’re ahead in development.' },
+  { uci: 'b1c3', verdict: 'good', text: 'Another piece developed.', strategy: 'Two knights out, bishop active: you’re ahead in development.' },
   { uci: 'g7g6', verdict: 'mistake', text: 'Black ignores the danger around the king.' },
-  { uci: 'f3e5', verdict: 'best', text: 'A sacrifice! The knight grabs e5 and leaves your queen hanging — on purpose.', attacking: 'The knight on e5 attacks the bishop on g4 and eyes f7.', danger: 'Your queen on d1 can be taken. Is it a trap…?' },
-  { uci: 'g4d1', verdict: 'blunder', text: 'Black takes the queen — and walks into checkmate.' },
+  { uci: 'f3e5', verdict: 'best', text: 'A sacrifice! The knight grabs e5 and leaves your queen hanging on purpose.', attacking: 'The knight on e5 attacks the bishop on g4 and eyes f7.', danger: 'Your queen on d1 can be taken. Is it a trap…?' },
+  { uci: 'g4d1', verdict: 'blunder', text: 'Black takes the queen and walks into checkmate.' },
   { uci: 'c4f7', verdict: 'best', text: 'Check! The king’s only escape is e7.', attacking: 'The bishop checks the king and is defended by the knight.' },
-  { uci: 'e8e7', verdict: 'forced', text: 'Forced — the king steps to e7.' },
+  { uci: 'e8e7', verdict: 'forced', text: 'Forced. The king steps to e7.' },
   { uci: 'c3d5', verdict: 'checkmate', text: 'Checkmate! Three minor pieces beat a queen. This is Légal’s Mate.', strategy: 'Development and coordination matter more than material.' },
 ];
 
@@ -81,7 +81,7 @@ function DemoCoach({ i, steps }: { i: number; steps: ReturnType<typeof useDemo> 
 const FEATURES = [
   [MessageCircle, 'A coach on every move', 'After each move you get one plain-English sentence and up to three short insights: attacking, defending, strategy.'],
   [Eye, 'See it on the board', 'Green for attacks, blue for defence, red for danger and gold for learning moments. Click any piece to see what it controls.'],
-  [Cpu, 'Grounded in Stockfish', 'Every claim comes from a world-class engine and rule-based tactic detection. The AI only puts them into words.'],
+  [Cpu, 'Grounded in Stockfish', 'Stockfish scores every move, and the rules of chess find the forks, pins and threats. No chatbot decides whether your move was good.'],
   [GraduationCap, 'Lessons that check your thinking', '20 interactive lessons. Any correct move counts, because answers are checked on the board, not against a single key.'],
   [Puzzle, 'Puzzles from your mistakes', 'Every position where you went wrong becomes a puzzle, so you practise exactly what you need.'],
   [Target, 'Opponents that blunder like people', 'The beginner bot makes realistic mistakes. You learn to spot them and punish them.'],
@@ -115,7 +115,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 md:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-medium shadow-soft">
-            <span className="h-1.5 w-1.5 rounded-full bg-lime ring-2 ring-lime/40" /> AI chess tutor for complete beginners
+            <span className="h-1.5 w-1.5 rounded-full bg-lime ring-2 ring-lime/40" /> A chess coach for complete beginners
           </span>
           <h1 className="display mt-6 text-[2.75rem] leading-[1.02] md:text-4xl">
             Don’t just play chess.<br /><em className="text-brand">Understand</em> every move.
@@ -130,7 +130,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
           <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
             <span><b className="font-semibold text-ink">Stockfish 16</b> analysis</span>
             <span><b className="font-semibold text-ink">20</b> interactive lessons</span>
-            <span><b className="font-semibold text-ink">Free</b> to start</span>
+            <span><b className="font-semibold text-ink">Free</b>, no account needed</span>
           </div>
         </motion.div>
 
@@ -291,7 +291,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
             ))}
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-ink">Source code · Star on GitHub</a>
           </nav>
-          <div className="text-xs">Engine: Stockfish 16 (GPLv3) · Pieces: cburnett (BSD) · © 2026 ChessMate</div>
+          <div className="text-xs">Made by <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="font-medium text-ink hover:underline">{AUTHOR}</a> · Engine: Stockfish 16 (GPLv3) · Pieces: cburnett (BSD)</div>
         </div>
       </footer>
     </div>
