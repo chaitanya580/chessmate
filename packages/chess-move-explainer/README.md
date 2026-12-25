@@ -59,7 +59,7 @@ Pass `after: null` when the move ended the game.
 
 ## Limits
 
-- Tactics are found by looking at the board one move deep. A piece reported as hanging may be protected by a deeper tactic, and pinned defenders still count as defenders.
+- Tactics are found by looking at the board one move deep. Absolutely pinned pieces are not counted as attackers or defenders unless the capture stays along the pin line. A piece reported as hanging may be protected by a deeper tactic, and pinned defenders still count as defenders.
 - Explanations are in English only.
 
 MIT licensed. Made for [ChessMate](https://chessmate-gold.vercel.app).
