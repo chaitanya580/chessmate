@@ -60,6 +60,16 @@ test('discovered check', () => {
   const f = play('4k3/8/8/8/4N3/8/8/4R1K1 w - - 0 20', 'e4c5');
   assert.equal(f.discoveredCheck, true);
   assert.equal(f.discovered[0].from, 'e1');
+
+});
+  test('pinned pieces do not count as defenders or attackers (#10)', () => {
+  const pinnedDefender = inspectPiece('4k3/8/8/3p4/1b2P3/2N5/8/4K3 w - - 0 1', 'e4');
+  assert.ok(!pinnedDefender.defenders.includes('c3'));
+  assert.equal(pinnedDefender.hanging, true);
+  const alongPin = inspectPiece('4k3/8/8/8/1b6/P1N5/8/4K3 w - - 0 1', 'b4');
+  assert.ok(alongPin.attackers.includes('c3'));
+  const pinnedAttacker = inspectPiece('4k3/8/2n5/1B2P3/8/8/8/4K3 w - - 0 1', 'e5');
+  assert.ok(!pinnedAttacker.attackers.includes('c6'));
 });
 
 test('hanging pieces: created, solved and ignored', () => {
