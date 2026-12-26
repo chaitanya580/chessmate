@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Chess, type Square } from 'chess.js';
 import { PIECE_IMG } from '../assets/pieces';
 import { fileRank, inspectPiece, toSq, type Arrow, type Highlight } from 'chess-move-explainer';
 import { useSettings } from '../lib/settings';
+import { arrowSquare, squareLabel } from './boardKeys';
 
 export interface BoardProps {
   fen: string;
@@ -42,6 +43,11 @@ const HL: Record<string, string> = {
 export function Board(p: BoardProps) {
   const [settings] = useSettings();
   const boardRef = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const playable = !!(p.onMove || p.onSquareClick);
+  const [cursorSquare, setCursorSquare] = useState<Square | null>(null);
+  const cursor = cursorSquare ?? (p.orientation === 'w' ? 'e2' : 'e7');
+  const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<Square | null>(null);
   const [drag, setDrag] = useState<{ from: Square; x: number; y: number; moved: boolean } | null>(null);
   const [promo, setPromo] = useState<{ from: Square; to: Square; byDrag: boolean } | null>(null);
@@ -50,6 +56,14 @@ export function Board(p: BoardProps) {
   const board = chess.board();
   const turn = chess.turn();
   const flip = p.orientation === 'b';
+
+  // Undo, a computer reply or accepting a safety warning can change the position externally.
+  useEffect(() => {
+    setSelected(null);
+    setDrag(null);
+    setPromo(null);
+    setNotice('');
+  }, [p.fen, p.interactive]);
 
   const sqToXY = (s: Square) => {
     const [f, r] = fileRank(s);
@@ -74,6 +88,7 @@ export function Board(p: BoardProps) {
     const t = targets.length ? targets : p.legalTargets?.(from) ?? [];
     const legal = t.filter((m) => m.to === to);
     if (!legal.length) return false;
+    setCursorSquare(to);
     if (legal.some((m) => m.promotion)) {
       setPromo({ from, to, byDrag });
       return true;
@@ -81,6 +96,44 @@ export function Board(p: BoardProps) {
     const ok = p.onMove?.(from, to, undefined, byDrag) ?? false;
     if (ok) select(null);
     return ok;
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || promo || drag) return;
+    const next = arrowSquare(cursor, e.key, flip);
+    if (next) {
+      e.preventDefault();
+      setCursorSquare(next);
+      setNotice('');
+    } else if (e.key === 'Escape') {
+      select(null);
+      setNotice('');
+    } else if (e.key === 'Enter' && (p.interactive || p.onSquareClick)) {
+      e.preventDefault();
+      if (e.repeat) return;
+      setNotice('');
+      if (p.onSquareClick) p.onSquareClick(cursor);
+      else if (selected && targets.some((t) => t.to === cursor)) attempt(selected, cursor, false);
+      else if (chess.get(cursor)?.color === turn && p.legalTargets?.(cursor).length) select(cursor);
+      else setNotice(selected ? 'Not a legal move.' : 'No legal move from this square.');
+    }
+  };
+
+  const closePromotion = () => {
+    setPromo(null);
+    select(null);
+    boardRef.current?.focus();
+  };
+
+  const onPromotionKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') return closePromotion();
+    if (e.key === 'Enter' && e.repeat) return e.preventDefault();
+    if (e.key !== 'Tab' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const buttons = [...e.currentTarget.querySelectorAll('button')];
+    const step = e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1;
+    buttons[(buttons.indexOf(e.target as HTMLButtonElement) + step + buttons.length) % buttons.length].focus();
   };
 
   const pointToSq = (clientX: number, clientY: number) => {
@@ -95,6 +148,8 @@ export function Board(p: BoardProps) {
     if (promo) return;
     const s = pointToSq(e.clientX, e.clientY);
     if (!s) return;
+    setCursorSquare(s);
+    setNotice('');
     if (p.onSquareClick) {
       p.onSquareClick(s);
       return;
@@ -143,40 +198,52 @@ export function Board(p: BoardProps) {
         ref={boardRef}
         role="grid"
         aria-label={`Chess board, ${turn === 'w' ? 'white' : 'black'} to move`}
-        className="absolute inset-0 grid grid-cols-8 grid-rows-8 overflow-hidden rounded-[14px] shadow-lift"
+        tabIndex={playable ? 0 : undefined}
+        aria-activedescendant={playable ? `${id}-${cursor}` : undefined}
+        aria-describedby={playable ? id : undefined}
+        className="group absolute inset-0 grid grid-cols-8 grid-rows-8 overflow-hidden rounded-[14px] shadow-lift focus-visible:outline-none"
+        onKeyDown={playable ? onKeyDown : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {Array.from({ length: 64 }, (_, i) => {
-          const x = i % 8, y = Math.floor(i / 8);
-          const s = xyToSq(x, y);
-          const dark = (x + y) % 2 === 1;
-          const isLast = p.lastMove && (p.lastMove.from === s || p.lastMove.to === s);
-          const target = targets.find((t) => t.to === s);
-          return (
-            <div key={s} className={`relative ${dark ? 'bg-sq-dark' : 'bg-sq-light'}`}>
-              {isLast && <div className="absolute inset-0 bg-lime/45" />}
-              {selected === s && <div className="absolute inset-0 bg-brand/40" />}
-              <AnimatePresence>
-                {hl.has(s) && (
-                  <motion.div key={hl.get(s)} className={`absolute inset-0 ${hl.get(s)}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
-                )}
-              </AnimatePresence>
-              {kingInCheck === s && <div className="absolute inset-0 bg-[radial-gradient(circle,rgb(var(--bad)/0.95)_0%,rgb(var(--bad)/0.45)_45%,transparent_75%)]" />}
-              {inspect?.controls.includes(s) && !chess.get(s) && !target && <div className="absolute inset-0 bg-bad/15" />}
-              {inspect?.attacking.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-bad" />}
-              {inspect?.defending.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-defend" />}
-              {target && (target.captured
-                ? <div className={`absolute inset-[6%] rounded-full ring-[4px] ring-inset ${risky.has(s) ? 'ring-bad/70' : 'ring-ink/25'}`} />
-                : <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${risky.has(s) ? 'h-[30%] w-[30%] bg-bad/75 ring-2 ring-white/70' : 'h-[28%] w-[28%] bg-ink/25'}`} />)}
-              {x === 0 && <span className={`absolute left-1 top-0.5 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[1]}</span>}
-              {y === 7 && <span className={`absolute bottom-0 right-1 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[0]}</span>}
-            </div>
-          );
-        })}
+        {board.map((row, y) => (
+          <div key={y} role="row" className="contents">
+            {row.map((_, x) => {
+              const s = xyToSq(x, y);
+              const dark = (x + y) % 2 === 1;
+              const isLast = p.lastMove && (p.lastMove.from === s || p.lastMove.to === s);
+              const target = targets.find((t) => t.to === s);
+              return (
+                <div key={s} id={`${id}-${s}`} role="gridcell" aria-selected={selected === s}
+                  aria-label={squareLabel(s, chess.get(s), { target: !!target, risky: risky.has(s), check: kingInCheck === s })}
+                  className={`relative ${dark ? 'bg-sq-dark' : 'bg-sq-light'}`}>
+                  {cursor === s && <div className="pointer-events-none absolute inset-1 z-10 hidden rounded-lg border-[3px] border-lime outline outline-2 outline-black group-focus-visible:block" />}
+                  {isLast && <div className="absolute inset-0 bg-lime/45" />}
+                  {selected === s && <div className="absolute inset-0 bg-brand/40" />}
+                  <AnimatePresence>
+                    {hl.has(s) && (
+                      <motion.div key={hl.get(s)} className={`absolute inset-0 ${hl.get(s)}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+                    )}
+                  </AnimatePresence>
+                  {kingInCheck === s && <div className="absolute inset-0 bg-[radial-gradient(circle,rgb(var(--bad)/0.95)_0%,rgb(var(--bad)/0.45)_45%,transparent_75%)]" />}
+                  {inspect?.controls.includes(s) && !chess.get(s) && !target && <div className="absolute inset-0 bg-bad/15" />}
+                  {inspect?.attacking.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-bad" />}
+                  {inspect?.defending.includes(s) && <div className="absolute inset-[3px] rounded-md ring-[3px] ring-defend" />}
+                  {target && (target.captured
+                    ? <div className={`absolute inset-[6%] rounded-full ring-[4px] ring-inset ${risky.has(s) ? 'ring-bad/70' : 'ring-ink/25'}`} />
+                    : <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${risky.has(s) ? 'h-[30%] w-[30%] bg-bad/75 ring-2 ring-white/70' : 'h-[28%] w-[28%] bg-ink/25'}`} />)}
+                  {x === 0 && <span aria-hidden="true" className={`absolute left-1 top-0.5 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[1]}</span>}
+                  {y === 7 && <span aria-hidden="true" className={`absolute bottom-0 right-1 font-mono text-[10px] font-medium ${dark ? 'text-sq-light' : 'text-sq-dark'}`}>{s[0]}</span>}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
+      {playable && <span id={id} className="sr-only">Arrow keys move between squares. {p.onSquareClick ? 'Enter marks a square.' : 'Enter selects a piece or plays a move. Escape cancels.'}</span>}
+      {playable && <span className="sr-only" aria-live="polite">{notice}</span>}
 
       <div className="pointer-events-none absolute inset-0">
         {board.flat().map((c) => {
@@ -230,17 +297,18 @@ export function Board(p: BoardProps) {
       </svg>
 
       {promo && (
-        <div className="absolute inset-0 z-40 grid place-items-center rounded-[14px] bg-black/40 backdrop-blur-[2px]" onClick={() => setPromo(null)}>
-          <div className="surface flex gap-2 p-2 shadow-lift" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Choose a promotion piece">
+        <div className="absolute inset-0 z-40 grid place-items-center rounded-[14px] bg-black/40 backdrop-blur-[2px]" onClick={closePromotion}>
+          <div className="surface flex gap-2 p-2 shadow-lift" onClick={(e) => e.stopPropagation()} onKeyDown={onPromotionKey}
+            role="dialog" aria-modal="true" aria-label="Choose a promotion piece">
             {(['q', 'r', 'b', 'n'] as const).map((t) => (
               <button
                 key={t}
+                autoFocus={t === 'q'}
                 aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}
                 className="h-16 w-16 rounded-xl p-1 transition hover:bg-surface2"
                 onClick={() => {
-                  const ok = p.onMove?.(promo.from, promo.to, t, promo.byDrag);
-                  setPromo(null);
-                  if (ok) select(null);
+                  closePromotion();
+                  if (p.interactive) p.onMove?.(promo.from, promo.to, t, promo.byDrag);
                 }}
               >
                 <img src={PIECE_IMG[turn + t]} alt="" className="h-full w-full" />

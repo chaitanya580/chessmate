@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "postinstall": "node scripts/copy-stockfish.mjs",
     "verify:lessons": "esbuild scripts/verify-lessons.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/verify-lessons.mjs && node node_modules/.cache/verify-lessons.mjs",
-    "test": "npm test --workspace chess-move-explainer"
+    "test": "npm test --workspace chess-move-explainer && npm run test:board",
+    "test:board": "esbuild test/board.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/board.test.mjs && node node_modules/.cache/board.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",
