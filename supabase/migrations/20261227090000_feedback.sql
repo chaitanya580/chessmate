@@ -1,4 +1,4 @@
--- Short answers from people who tried ChessMate (#/feedback). NOT YET APPLIED.
+-- Short answers from people who tried ChessMate (#/feedback). Applied 27 December 2026.
 -- Anyone may send one, including guests. Nobody can read them through the app: only the project owner can.
 create table public.feedback (
   id uuid primary key default gen_random_uuid(),

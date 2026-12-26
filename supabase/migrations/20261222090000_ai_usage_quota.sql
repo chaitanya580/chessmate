@@ -1,5 +1,5 @@
--- Daily limits for the AI coach. NOT YET APPLIED: the project was paused when this was written.
--- Must be applied before GROQ_API_KEY or ANTHROPIC_API_KEY is set; until then /api/coach refuses every request.
+-- Daily limits for the AI coach. Applied 27 December 2026.
+-- Needed before GROQ_API_KEY or ANTHROPIC_API_KEY is set: without it /api/coach refuses every request.
 create table public.ai_usage (
   user_id uuid not null references auth.users (id) on delete cascade,
   day date not null default (now() at time zone 'utc')::date,
