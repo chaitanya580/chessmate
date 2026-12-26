@@ -70,7 +70,7 @@ export function SettingsPage({ auth, onSignIn }: { auth: AuthApi; onSignIn: () =
         <Switch checked={s.safetyNet} onChange={(safetyNet) => set({ safetyNet })} label="Safety net" description="Red dots on squares where your piece wouldn’t be safe, and a “Careful!” check before you leave a piece unprotected." />
         <Switch checked={s.pauseAfterMove} onChange={(pauseAfterMove) => set({ pauseAfterMove })} label="Pause after my move" description="The computer waits until you press Continue, so you have time to read the coach." />
         <Switch checked={s.coachArrows} onChange={(coachArrows) => set({ coachArrows })} label="Visual explanations" description="Draw attack, defence and threat arrows on the board by default." />
-        <Switch checked={s.aiWording} onChange={(aiWording) => set({ aiWording })} label="AI wording" description="When available, let Claude rephrase the verified explanations in friendlier language." />
+        <Switch checked={s.aiWording} onChange={(aiWording) => set({ aiWording })} label="AI wording" description="When available, let an AI model rephrase the verified explanations in friendlier language." />
       </Section>
 
       <Section title="Daily goal" description="XP comes from games (15), wins (+5), lessons (20) and puzzles (5).">

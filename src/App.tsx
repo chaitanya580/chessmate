@@ -12,6 +12,7 @@ const PuzzlesPage = lazy(() => import('./pages/Puzzles').then((m) => ({ default:
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 const LearnPage = lazy(() => import('./pages/Lesson').then((m) => ({ default: m.LearnPage })));
 const LessonPage = lazy(() => import('./pages/Lesson').then((m) => ({ default: m.LessonPage })));
+const FeedbackPage = lazy(() => import('./pages/Feedback').then((m) => ({ default: m.FeedbackPage })));
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
 import { isLegalPath } from './lib/legal';
 import { Analytics } from '@vercel/analytics/react';
@@ -68,6 +69,7 @@ export default function App() {
   else if (path.startsWith('/analysis')) page = <AnalysisPage key={dataVersion} go={go} />;
   else if (path.startsWith('/review/')) page = <ReviewPage key={dataVersion} id={seg[2]} go={go} />;
   else if (path.startsWith('/progress')) page = <ProgressPage key={dataVersion} go={go} auth={auth} onSignUp={signUp} />;
+  else if (path === '/feedback') page = <FeedbackPage go={go} />;
   else if (path.startsWith('/settings')) page = <SettingsPage auth={auth} onSignIn={signIn} />;
   else page = <HomePage key={dataVersion} go={go} auth={auth} onSignUp={signUp} />;
 

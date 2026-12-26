@@ -4,7 +4,7 @@ import { LEGAL_PATHS, type LegalPath } from '../lib/legal';
 import { cx } from '../ui/primitives';
 
 const EMAIL = 'chaitanyakoduri2005@gmail.com';
-const UPDATED = '22 December 2026';
+const UPDATED = '27 December 2026';
 
 const PAGES: Record<LegalPath, { nav: string; title: string; intro: string; sections: [string, string[]][] }> = {
   '/privacy': {
@@ -16,13 +16,14 @@ const PAGES: Record<LegalPath, { nav: string; title: string; intro: string; sect
         'We store your email address, your display name if you give one, your finished games with their reviews, and your lesson stars. We use them to sign you in and to show your progress on your other devices.',
         'Your password is handled by our account provider and stored only in scrambled (hashed) form. We cannot see it.',
       ]],
+      ['If you send feedback', ['We store your answers, your first name if you give one, and whether we may quote you. We use them to improve ChessMate, and we quote them only if you ticked the box. Email us to have yours deleted.']],
       ['Page counts and crash reports', [
         'We count page visits with Vercel Web Analytics, which does not use cookies or identify you.',
         'If the app crashes, it sends us the error message, the technical trace and which screen you were on. We do not attach your name, email or games.',
       ]],
       ['Who processes data for us', [
-        'Supabase hosts accounts and saved progress, in Mumbai, India. Vercel hosts the website, the page counts and the crash reports. Google Fonts delivers the fonts, so Google receives your IP address when the page loads.',
-        'The optional AI coach is currently switched off. If it is turned on, it will send the chess position, the facts about your move and any question you type to Anthropic to write an answer. Please do not type personal details into it.',
+        'Supabase hosts accounts, saved progress and feedback answers, in Mumbai, India. Vercel hosts the website, the page counts and the crash reports. Google Fonts delivers the fonts, so Google receives your IP address when the page loads.',
+        'The AI coach is optional and only works when you are signed in. When it is available, it sends the facts about your move and any question you type to an AI provider, Groq or Anthropic, to write an answer. You can turn off AI wording in Settings. Please do not type personal details into your questions.',
         'We do not sell your data or show advertising.',
       ]],
       ['Children', ['If you are under 18, please ask a parent or guardian to create the account and agree to this policy for you. Playing as a guest needs no account.']],

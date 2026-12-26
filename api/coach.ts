@@ -7,7 +7,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
 
-const MODEL = 'claude-haiku-5-5'; // rewording verified facts is a small task: fast and cheap is enough
+// Rewording verified facts is a small task: fast and cheap is enough. Groq has a free plan, so it is used
+// when no Anthropic key is set.
+const MODEL = 'claude-haiku-5-5';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const MAX_BODY = 8_000; // characters; real requests are ~1–3k
 
 const SYSTEM = `You are ChessMate's coach: warm, encouraging and clear, talking to a complete chess beginner.
@@ -21,7 +24,12 @@ Ground rules (very important):
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const client = process.env.ANTHROPIC_API_KEY && SUPABASE_URL && SUPABASE_KEY ? new Anthropic({ maxRetries: 1, timeout: 20_000 }) : null;
+const canCheckLogin = !!(SUPABASE_URL && SUPABASE_KEY);
+const claude = canCheckLogin && process.env.ANTHROPIC_API_KEY ? new Anthropic({ maxRetries: 1, timeout: 20_000 }) : null;
+const groqKey = canCheckLogin ? process.env.GROQ_API_KEY : undefined;
+const enabled = !!(claude || groqKey);
+
+class RateLimited extends Error {}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -45,8 +53,30 @@ async function gate(request: Request, kind: 'explain' | 'chat'): Promise<Respons
   return json({ error: 'Coach unavailable' }, 503);
 }
 
+async function askGroq(prompt: string, maxTokens: number): Promise<string | null> {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      max_completion_tokens: maxTokens,
+      // Only the gpt-oss models accept an effort level; keep latency low.
+      ...(GROQ_MODEL.startsWith('openai/gpt-oss') && { reasoning_effort: 'low' }),
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
+    }),
+  });
+  if (r.status === 429) throw new RateLimited('groq: rate limited');
+  if (!r.ok) throw new Error(`groq: HTTP ${r.status}`);
+  const j = (await r.json()) as { choices?: { finish_reason?: string; message?: { content?: string } }[] };
+  const choice = j.choices?.[0];
+  if (choice?.finish_reason === 'length') return null; // cut off: the built-in wording is better
+  return choice?.message?.content?.trim() || null;
+}
+
 async function ask(prompt: string, maxTokens: number): Promise<string | null> {
-  const response = await client!.messages.create({
+  if (!claude) return askGroq(prompt, maxTokens);
+  const response = await claude.messages.create({
     model: MODEL,
     max_tokens: maxTokens,
     // Short rewording task: keep latency low.
@@ -60,11 +90,11 @@ async function ask(prompt: string, maxTokens: number): Promise<string | null> {
 }
 
 export async function GET() {
-  return json({ enabled: !!client });
+  return json({ enabled });
 }
 
 export async function POST(request: Request) {
-  if (!client) return json({ error: 'AI coach not configured on this server.' }, 503);
+  if (!enabled) return json({ error: 'AI coach not configured on this server.' }, 503);
   let body: { mode?: string; facts?: unknown; fen?: string; question?: string; context?: unknown };
   try {
     const raw = await request.text();
@@ -102,7 +132,7 @@ export async function POST(request: Request) {
     }
     return json({ error: 'Unknown mode' }, 400);
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return json({ error: 'Rate limited' }, 429);
+    if (err instanceof Anthropic.RateLimitError || err instanceof RateLimited) return json({ error: 'Rate limited' }, 429);
     console.error('coach:', err instanceof Error ? err.message : err);
     if (err instanceof Anthropic.APIError) return json({ error: 'Coach unavailable' }, 502);
     return json({ error: 'Coach unavailable' }, 500);
