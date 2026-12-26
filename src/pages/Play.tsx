@@ -15,10 +15,11 @@ import { getEngine } from '../engine/stockfish';
 import { Button, IconButton, Modal, Segmented, cx } from '../ui/primitives';
 import { useSettings } from '../lib/settings';
 import { moveRisk } from '../coach/safety';
+import { replyText } from '../coach/plain';
 import { Tour, tourSeen, type TourStep } from '../components/Tour';
 
 const PLAY_TOUR: TourStep[] = [
-  { target: 'board', title: 'This is your board', body: 'Drag a piece to move it — or click it, then click a square. Grey dots show where it can go. A red dot means your piece would not be safe there.' },
+  { target: 'board', title: 'This is your board', body: 'Drag or click to move. With the keyboard, Tab to the board, use the arrows and press Enter to pick up and drop a piece. Escape cancels. Grey dots show legal moves. Red dots warn of danger.' },
   { target: 'board', title: 'Click any piece to explore', body: 'Red rings show what that piece attacks, blue rings what it protects. It works for your opponent’s pieces too.' },
   { target: 'coach', title: 'Meet your coach', body: 'After every move, the coach explains in plain words what it did. Hover over dotted words like “fork” or “pin” to see what they mean.' },
   { target: 'coach-actions', title: 'Stuck? Ask for help', body: '“Show threats” reveals what your opponent is aiming at. “Suggest a better move” shows a strong idea. You can also type any question.' },
@@ -70,15 +71,13 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
   const [engine, setEngine] = useState<'loading' | 'ready' | 'error'>('loading');
   const msgId = useRef(0);
   const [risk, setRisk] = useState<{ from: Square; to: Square; promo?: string; byDrag?: boolean; text: string } | null>(null);
+  const boardArea = useRef<HTMLDivElement>(null);
+  const closeRisk = () => {
+    setRisk(null);
+    boardArea.current?.querySelector<HTMLElement>('[role="grid"]')?.focus();
+  };
   const [tour, setTour] = useState(false);
   useEffect(() => { if (!dialog && !tourSeen('play')) setTour(true); }, [dialog]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && game.status === 'waiting' && !(e.target instanceof HTMLInputElement)) game.continueBot();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [game]);
 
   useEffect(() => {
     getEngine().analyse(new Chess().fen(), { depth: 1, movetime: 50 }).then(() => setEngine('ready')).catch(() => setEngine('error'));
@@ -97,12 +96,28 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
 
   const records = game.records;
   const lastPly = records.length;
+  const previousPly = useRef(lastPly);
+  const [reply, setReply] = useState('');
+  useEffect(() => {
+    setReply(replyText(records.at(-1), previousPly.current));
+    previousPly.current = lastPly;
+  }, [records, lastPly]);
+
   const viewPly = focusPly && focusPly < lastPly ? focusPly : lastPly;
   const viewing = viewPly !== lastPly || !!preview;
   const viewRec = viewPly ? records[viewPly - 1] : null;
   const fen = preview?.fen ?? (viewPly !== lastPly && viewRec ? viewRec.fenAfter : game.fen);
   const report = viewRec?.report;
   const yourTurn = !game.over && !viewing && game.turn === game.userColor && game.status !== 'thinking';
+  useEffect(() => {
+    if (game.status !== 'waiting' || dialog || tour || viewing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target === document.body || e.target === boardArea.current?.querySelector('[role="grid"]')) game.continueBot();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [game, dialog, tour, viewing]);
   const opp: Color = game.userColor === 'w' ? 'b' : 'w';
 
   const say = (m: Omit<CoachMsg, 'id' | 'afterPly'>) => setExtra((x) => [...x, { ...m, id: ++msgId.current, afterPly: records.length }]);
@@ -241,11 +256,12 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
           <PlayerBar name={top.name} detail={top.detail} color={top.color} captured={top.caps} lead={Math.max(0, top.lead)} toMove={!game.over && turn === top.color} thinking={top.color === opp && game.status === 'thinking'} />
           <div className="flex gap-2.5 py-1.5">
             <EvalBar cp={(viewing ? report : latest)?.evalAfter ?? 0} mate={(viewing ? report : latest)?.mateAfter ?? null} orientation={orientation} />
-            <div className="relative min-w-0 flex-1" data-tour="board">
+            <div ref={boardArea} className="relative min-w-0 flex-1" data-tour="board">
+              <span className="sr-only" aria-live="polite" aria-atomic="true">{reply}</span>
               <Board
                 fen={fen}
                 orientation={orientation}
-                interactive={yourTurn}
+                interactive={yourTurn && !dialog && !tour && !risk}
                 onMove={(f, t, promo, byDrag) => {
                   setInspected(null);
                   setThreats(null);
@@ -266,6 +282,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
               <AnimatePresence>
                 {risk && !viewing && (
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} role="alertdialog" aria-label="Careful"
+                    onKeyDown={(e) => e.key === 'Escape' && closeRisk()}
                     className="absolute inset-x-3 bottom-3 z-30 rounded-2xl bg-surface p-4 shadow-lift ring-1 ring-bad/30 sm:inset-x-auto sm:left-1/2 sm:w-[360px] sm:-translate-x-1/2">
                     <div className="flex gap-2.5">
                       <ShieldAlert size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
@@ -275,8 +292,8 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
                       </div>
                     </div>
                     <div className="mt-3 flex justify-end gap-2">
-                      <Button size="sm" variant="ghost" onClick={() => game.tryMove(risk.from, risk.to, risk.promo, risk.byDrag) && setRisk(null)}>Play it anyway</Button>
-                      <Button size="sm" variant="dark" autoFocus onClick={() => setRisk(null)}>Choose another move</Button>
+                      <Button size="sm" variant="ghost" onClick={() => game.tryMove(risk.from, risk.to, risk.promo, risk.byDrag) && closeRisk()}>Play it anyway</Button>
+                      <Button size="sm" variant="dark" autoFocus onClick={closeRisk}>Choose another move</Button>
                     </div>
                   </motion.div>
                 )}

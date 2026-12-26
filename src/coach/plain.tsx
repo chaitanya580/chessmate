@@ -1,20 +1,27 @@
 // Beginner-friendly language: moves in words and hover definitions for chess terms.
 import type { ReactNode } from 'react';
+import type { PlyRecord } from '../game/useGame';
 
 const PIECE: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
 
 /** "Nxe5+" → "knight takes on e5, check" */
-export function sanToWords(san: string): string {
+export function sanToWords(san: string, from?: string): string {
   if (san.startsWith('O-O-O')) return `castles queenside${san.includes('#') ? ', checkmate' : san.includes('+') ? ', check' : ''}`;
   if (san.startsWith('O-O')) return `castles kingside${san.includes('#') ? ', checkmate' : san.includes('+') ? ', check' : ''}`;
   const m = /^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(=([QRBN]))?([+#])?$/.exec(san);
   if (!m) return san;
   const [, p, , x, to, , promo, suffix] = m;
-  let s = `${p ? PIECE[p] : 'pawn'} ${x ? 'takes on' : 'to'} ${to}`;
+  let s = `${p ? PIECE[p] : 'pawn'}${from ? ` from ${from}` : ''} ${x ? 'takes on' : 'to'} ${to}`;
   if (promo) s += `, becomes a ${PIECE[promo]}`;
   if (suffix === '+') s += ', check';
   if (suffix === '#') s += ', checkmate';
   return s;
+}
+
+/** A new opponent move, never a regrade, preview or undo. */
+export function replyText(last: Pick<PlyRecord, 'ply' | 'side' | 'color' | 'san' | 'from'> | undefined, previousPly: number): string {
+  if (!last || last.side !== 'opponent' || last.ply <= previousPly) return '';
+  return `${last.color === 'w' ? 'White' : 'Black'} ${sanToWords(last.san, last.from)}.`;
 }
 
 export const GLOSSARY: Record<string, string> = {

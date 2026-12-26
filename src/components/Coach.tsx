@@ -42,10 +42,10 @@ function MoveMessage({ r, latest, depth, setDepth, onShow, onBetter }: {
   const mine = r.side === 'you';
   const moveNo = `${Math.ceil(r.ply / 2)}${r.color === 'w' ? '.' : '…'}`;
 
-  // Older and opponent messages stay compact unless opened.
+  // Play announces replies when played. Don't repeat them on grading or collapse.
   if (!latest && depth === 'quick') {
     return (
-      <button onClick={() => setDepth('more')} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-surface2/60">
+      <button aria-live="off" onClick={() => setDepth('more')} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-surface2/60">
         <span className={cx('font-mono text-xs', mine ? 'text-ink' : 'text-muted')}>{moveNo} {r.san}</span>
         <VerdictBadge v={r.verdict} />
         <span className="min-w-0 flex-1 truncate text-muted">{r.llmText ?? s.line}</span>
@@ -55,7 +55,7 @@ function MoveMessage({ r, latest, depth, setDepth, onShow, onBetter }: {
   }
 
   return (
-    <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+    <motion.div aria-live={mine && latest ? undefined : 'off'} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
       {mine && (
         <div className="flex justify-end">
           <span className="rounded-full bg-ink px-3 py-1 text-xs text-bg">You played <span className="font-mono">{r.san}</span> <span className="opacity-60">· {sanToWords(r.san)}</span></span>
