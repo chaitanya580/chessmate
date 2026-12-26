@@ -30,9 +30,9 @@ npm run dev                       # http://localhost:5173
 npm test                          # tests for the move explanations
 ```
 
-Optional, for AI-written explanations and free-form "Ask coach" chat: copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it the app uses its built-in template coach. Every chess claim is the same either way; only the wording changes.
+Optional, for AI-written explanations and free-form "Ask coach" chat: copy `.env.example` to `.env` and set `GROQ_API_KEY` (free plan) or `ANTHROPIC_API_KEY`. Without it the app uses its built-in template coach. Every chess claim is the same either way; only the wording changes.
 
-Deploy: push to Vercel. `api/coach.ts` becomes a serverless function automatically. Set `ANTHROPIC_API_KEY` in the Vercel project settings.
+Deploy: push to Vercel. `api/coach.ts` becomes a serverless function automatically. Set `GROQ_API_KEY` or `ANTHROPIC_API_KEY` in the Vercel project settings.
 
 ## Design system
 
@@ -49,7 +49,7 @@ move ─► chess.js (legal?) ─► Stockfish 16 (eval before/after, best move,
      ─► chess-move-explainer: analysis.ts (attacks, defenders, hanging pieces, forks, pins, skewers,
                                 discovered attacks, checks, development, centre, king safety)
      ─► chess-move-explainer: report.ts (verdict from win-probability loss, explanation points, arrows/highlights)
-     ─► optional api/coach.ts (Claude rewords the verified points — never judges the move)
+     ─► optional api/coach.ts (a language model rewords the verified points — never judges the move)
 ```
 
 The language model only receives the verified points and is told not to add claims of its own.
@@ -84,11 +84,15 @@ It brute-forces every puzzle to prove it has a solution and that known trap move
 
 ## Turning on the AI coach
 
-1. Apply `supabase/migrations/20261222090000_ai_usage_quota.sql` (daily limits: 120 explanations and 20 questions per player, 5,000 requests for the whole app).
-2. Set a monthly spend limit in the Claude Console.
-3. Set `ANTHROPIC_API_KEY` in Vercel and update the AI paragraph in `src/pages/Legal.tsx`.
+1. Apply `supabase/migrations/20261222090000_ai_usage_quota.sql` (daily limits: 120 explanations and 20 questions per player, 900 requests for the whole app).
+2. Set `GROQ_API_KEY` (free plan) in Vercel, or `ANTHROPIC_API_KEY` after setting a monthly spend limit in the Claude Console.
+3. Redeploy.
 
 Only signed-in players can use it. If the login or the limit can't be checked, `/api/coach` refuses the request.
+
+## Feedback
+
+`#/feedback` is a short form for people who tried the app. Apply `supabase/migrations/20261227090000_feedback.sql` first. Answers are readable only from the Supabase dashboard.
 
 ## Monitoring
 

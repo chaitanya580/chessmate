@@ -1,5 +1,5 @@
--- Daily limits for the AI coach. NOT YET APPLIED: the project was paused when this was written.
--- Must be applied before ANTHROPIC_API_KEY is set; until then /api/coach refuses every request.
+-- Daily limits for the AI coach. Applied 27 December 2026.
+-- Needed before GROQ_API_KEY or ANTHROPIC_API_KEY is set: without it /api/coach refuses every request.
 create table public.ai_usage (
   user_id uuid not null references auth.users (id) on delete cascade,
   day date not null default (now() at time zone 'utc')::date,
@@ -25,7 +25,7 @@ declare
   uid uuid := auth.uid();
   today date := (now() at time zone 'utc')::date;
   user_max integer := case p_kind when 'explain' then 120 when 'chat' then 20 else 0 end;
-  app_max constant integer := 5000;
+  app_max constant integer := 900; -- under Groq's free daily limit (1,000 requests in September 2026)
   n integer;
 begin
   if uid is null or user_max = 0 then
