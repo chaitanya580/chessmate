@@ -126,6 +126,8 @@ Bug reports, wrong explanations and pull requests are welcome. Start with [CONTR
 
 ## Licence
 
+Copyright © 2026 Krishna Chaitanya Koduri and contributors.
+
 - The app is [GPL-3.0](LICENSE), because it ships with the Stockfish engine.
 - [`packages/chess-move-explainer`](packages/chess-move-explainer) is [MIT](packages/chess-move-explainer/LICENSE).
 - Other people's work included here is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
