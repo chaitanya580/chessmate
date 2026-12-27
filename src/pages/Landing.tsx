@@ -111,9 +111,9 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
         </div>
       </header>
 
-      {/* 1. Hero */}
+      {/* 1. Hero. No fade-in: this text is already on screen from index.html before the app loads. */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 md:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+        <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-medium shadow-soft">
             <span className="h-1.5 w-1.5 rounded-full bg-lime ring-2 ring-lime/40" /> A chess coach for complete beginners
           </span>
@@ -132,9 +132,9 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
             <span><b className="font-semibold text-ink">20</b> interactive lessons</span>
             <span><b className="font-semibold text-ink">Free</b>, no account needed</span>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div className="relative mx-auto w-full max-w-[480px]" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.1 }}>
+        <div className="relative mx-auto w-full max-w-[480px]">
           <Board fen={steps[5].fen} orientation="w" interactive={false} lastMove={{ from: 'c8', to: 'g4' }} arrows={[{ from: 'g4', to: 'd1', color: 'red' }, { from: 'c4', to: 'f7', color: 'green' }]} highlights={[{ square: 'f3', color: 'red' }]} />
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
             className="absolute -bottom-10 left-3 right-3 rounded-2xl bg-surface p-4 shadow-lift sm:-left-10 sm:right-auto sm:w-[310px]">
@@ -142,7 +142,7 @@ export function LandingPage({ go }: { go: (p: string) => void }) {
             <p className="mt-2 text-sm font-medium">Careful! Black just pinned your knight.</p>
             <p className="mt-1 text-sm text-muted">If the knight on f3 moves, the bishop on g4 captures your queen.</p>
           </motion.div>
-        </motion.div>
+        </div>
       </section>
 
       {/* 2. How it works */}

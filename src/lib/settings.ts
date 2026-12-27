@@ -28,8 +28,11 @@ function apply(s: Settings) {
   root.classList.toggle('dark', dark);
   root.dataset.board = s.board;
 }
-apply(current);
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => apply(current));
+// No window while scripts/prerender.tsx writes the landing page into index.html.
+if (typeof window !== 'undefined') {
+  apply(current);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => apply(current));
+}
 
 export const getSettings = () => current;
 

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useGame } from './game/useGame';
 import { Shell } from './app/Shell';
 const PlayPage = lazy(() => import('./pages/Play').then((m) => ({ default: m.PlayPage })));
-const LandingPage = lazy(() => import('./pages/Landing').then((m) => ({ default: m.LandingPage })));
+const LazyLanding = lazy(() => import('./pages/Landing').then((m) => ({ default: m.LandingPage })));
 const ReviewPage = lazy(() => import('./pages/Review').then((m) => ({ default: m.ReviewPage })));
 const HomePage = lazy(() => import('./pages/Home').then((m) => ({ default: m.HomePage })));
 const ProgressPage = lazy(() => import('./pages/Progress').then((m) => ({ default: m.ProgressPage })));
@@ -41,7 +41,8 @@ function useHashRoute() {
   return [path, go] as const;
 }
 
-export default function App() {
+/** `Landing` is given when main.tsx has already loaded that page, so it replaces the prerendered copy without a gap. */
+export default function App({ Landing = LazyLanding }: { Landing?: React.ComponentType<{ go: (p: string) => void }> }) {
   const [path, go] = useHashRoute();
   const [settings] = useSettings();
   const [aiConfigured, setAiConfigured] = useState(false);
@@ -78,7 +79,7 @@ export default function App() {
       {/* Cookieless page counts. Ids are stripped so a game's link is never recorded. */}
       <Analytics route={path.replace(/^\/review\/.+/, '/review/[id]')} path={path.replace(/^\/review\/.+/, '/review')} />
       {path === '/' ? (
-        <LandingPage go={go} />
+        <Landing go={go} />
       ) : (
         <Shell path={path} go={go} auth={auth} onSignIn={signIn}>
           <AnimatePresence mode="wait" initial={false}>

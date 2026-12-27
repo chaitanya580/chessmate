@@ -6,10 +6,17 @@ import './lib/settings'; // applies theme + board colours before first paint
 import './index.css';
 
 watchForCrashes();
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
+
+// index.html already shows the landing page (scripts/prerender.tsx). Keep it until the real one is ready.
+const onLanding = ['', '#', '#/'].includes(window.location.hash);
+const landing = onLanding ? import('./pages/Landing').then((m) => m.LandingPage, () => undefined) : Promise.resolve(undefined);
+
+void landing.then((Landing) => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App Landing={Landing} />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+});

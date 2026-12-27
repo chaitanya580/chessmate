@@ -5,12 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ChessMate · Learn chess while you play</title>
     <meta name="description" content="A free chess coach for beginners. It explains every move in plain English: what it attacks, what it defends and what was better." />
+    <link rel="canonical" href="https://chessmate-gold.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://chessmate-gold.vercel.app/" />
     <meta property="og:title" content="ChessMate: learn chess while you play" />
     <meta property="og:description" content="A free chess coach for beginners. It explains every move in plain English: what it attacks, what it defends and what was better." />
     <meta property="og:image" content="https://chessmate-gold.vercel.app/social-preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ChessMate",
+        "url": "https://chessmate-gold.vercel.app/",
+        "description": "A free chess coach for beginners. It explains every move in plain English: what it attacks, what it defends and what was better.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <script>
+      // Runs before the first paint: the saved theme, and no landing page on links into the app (#/play).
+      (function () {
+        var root = document.documentElement, saved = {};
+        try { saved = JSON.parse(localStorage.getItem('chessmate.settings.v1')) || {}; } catch (e) {}
+        var dark = saved.theme === 'dark' || (saved.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', dark);
+        if (saved.board) root.dataset.board = saved.board;
+        if (['', '#', '#/'].indexOf(location.hash) < 0) root.classList.add('in-app');
+      })();
+    </script>
+    <style>.in-app #prerendered { display: none; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   </head>

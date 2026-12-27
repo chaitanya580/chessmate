@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chessmate-gold.vercel.app/sitemap.xml
