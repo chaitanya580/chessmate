@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Square } from 'chess.js';
-import { ArrowLeft, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Lightbulb, Puzzle, Shield, Swords, TriangleAlert, Zap } from 'lucide-react';
+import { ArrowLeft, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Lightbulb, MessageCircle, Puzzle, Shield, Swords, TriangleAlert, Zap } from 'lucide-react';
 import { Board } from '../components/Board';
 import { EvalBar, EvalGraph, Legend, MoveStrip, VERDICT, VerdictBadge } from '../components/bits';
 import { getGame } from '../game/storage';
@@ -44,7 +44,10 @@ export function ReviewPage({ id, go }: { id: string; go: (p: string) => void }) 
           <h1 className="display text-3xl">{game.resultText}</h1>
           <p className="mt-1 text-sm text-muted">{new Date(game.date).toLocaleString()} · vs {LEVELS[game.level].label} · you played {game.userColor === 'w' ? 'White' : 'Black'}</p>
         </div>
-        <Button variant="primary" icon={Swords} onClick={() => go('/play')}>Play again</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" icon={MessageCircle} onClick={() => go('/feedback')}>Give feedback</Button>
+          <Button variant="primary" icon={Swords} onClick={() => go('/play')}>Play again</Button>
+        </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">

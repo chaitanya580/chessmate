@@ -4,7 +4,7 @@ import { LEGAL_PATHS, type LegalPath } from '../lib/legal';
 import { cx } from '../ui/primitives';
 
 const EMAIL = 'chaitanyakoduri2005@gmail.com';
-const UPDATED = '27 December 2026';
+const UPDATED = '30 December 2026';
 
 const PAGES: Record<LegalPath, { nav: string; title: string; intro: string; sections: [string, string[]][] }> = {
   '/privacy': {
@@ -17,8 +17,8 @@ const PAGES: Record<LegalPath, { nav: string; title: string; intro: string; sect
         'Your password is handled by our account provider and stored only in scrambled (hashed) form. We cannot see it.',
       ]],
       ['If you send feedback', ['We store your answers, your first name if you give one, and whether we may quote you. We use them to improve ChessMate, and we quote them only if you ticked the box. Email us to have yours deleted.']],
-      ['Page counts and crash reports', [
-        'We count page visits with Vercel Web Analytics, which does not use cookies or identify you.',
+      ['Page counts, product events and crash reports', [
+        'We count page visits and a small number of product events with Vercel Web Analytics, which does not use cookies or identify you. The events tell us, in aggregate, whether people reach a first coached move, finish games and send feedback. They include only coarse details such as the opponent level or game outcome, never your name, email address, feedback text, game link or moves.',
         'If the app crashes, it sends us the error message, the technical trace and which screen you were on. We do not attach your name, email or games.',
       ]],
       ['Who processes data for us', [

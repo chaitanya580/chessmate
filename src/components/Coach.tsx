@@ -230,7 +230,7 @@ export function Coach(p: CoachProps) {
 
       <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {!reports.length && !p.extra.length && (
-          <ExtraMessage m={{ id: -1, afterPly: 0, from: 'coach', title: 'Hi! I’m your coach.', text: 'Make your first move. I’ll explain what it attacks, what it defends and why it matters. Click any piece to see the squares it controls.' }} />
+          <ExtraMessage m={{ id: -1, afterPly: 0, from: 'coach', title: 'Hi! I’m your coach.', text: 'Make your first move. You are White against a beginner-level opponent, and I’ll explain what your move attacks, what it defends and why it matters. Use New to change sides or level, or click any piece to see the squares it controls.' }} />
         )}
         {thread}
         {p.inspected && <PieceCard fen={p.fen} square={p.inspected} />}
@@ -245,6 +245,7 @@ export function Coach(p: CoachProps) {
             <div className="mt-3 flex flex-wrap gap-2">
               <button onClick={p.onReview} disabled={!p.savedId} className="flex items-center gap-1.5 rounded-lg bg-lime px-3 py-1.5 text-sm font-medium text-[rgb(28,30,27)] disabled:opacity-50"><ScanSearch size={14} />Review game</button>
               <button onClick={p.onNewGame} className="flex items-center gap-1.5 rounded-lg bg-bg/15 px-3 py-1.5 text-sm font-medium"><RotateCcw size={14} />Play again</button>
+              <a href="#/feedback" className="flex items-center gap-1.5 rounded-lg bg-bg/15 px-3 py-1.5 text-sm font-medium">Give feedback</a>
             </div>
           </motion.div>
         )}

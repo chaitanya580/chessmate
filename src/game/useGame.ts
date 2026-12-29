@@ -7,6 +7,7 @@ import { chooseBotMove, type Level } from '../coach/bot';
 import { summarize, type GameSummary } from '../coach/summary';
 import { saveGame, type SavedGame } from './storage';
 import { enrichReport } from '../coach/llm';
+import { trackProductEvent, trackProductEventOnce } from '../lib/analytics';
 
 export interface PlyRecord {
   ply: number;
@@ -103,6 +104,12 @@ export function useGame(opts: { aiCoach: boolean; pauseAfterMove?: boolean }) {
       summary: d.summary,
     };
     saveGame(saved);
+    trackProductEvent('game_completed', {
+      outcome: saved.outcome,
+      level: saved.level,
+      moves: saved.summary.totalMoves,
+      accuracy: Math.round(saved.summary.accuracy),
+    });
     rerender();
   }, []);
 
@@ -182,6 +189,7 @@ export function useGame(opts: { aiCoach: boolean; pauseAfterMove?: boolean }) {
       resultText: '', summary: null, savedId: null,
     });
     rerender();
+    trackProductEvent('game_started', { level, color: userColor });
     const id = d.id;
     if (userColor === 'b') void botTurn(id);
     else void analyse(d.chess.fen());
@@ -194,6 +202,9 @@ export function useGame(opts: { aiCoach: boolean; pauseAfterMove?: boolean }) {
     const rec = pushMove({ from, to, promotion }, 'you');
     if (!rec) return false;
     d.lastMoveByDrag = byDrag;
+    if (d.records.filter((r) => r.side === 'you').length === 1) {
+      trackProductEventOnce('first_coached_move', { level: d.level });
+    }
     d.status = 'analysing';
     rerender();
     const id = d.id;

@@ -16,6 +16,7 @@ const FeedbackPage = lazy(() => import('./pages/Feedback').then((m) => ({ defaul
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
 import { isLegalPath } from './lib/legal';
 import { Analytics } from '@vercel/analytics/react';
+import { trackProductEvent } from './lib/analytics';
 import { useAuth } from './lib/auth';
 import { onDataChange } from './lib/scope';
 import { useSettings } from './lib/settings';
@@ -35,6 +36,8 @@ function useHashRoute() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const go = (p: string) => {
+    const destination = p.replace(/^\/review\/.+/, '/review').replace(/^\/learn\/.+/, '/learn/[lesson]');
+    trackProductEvent('navigation_click', { destination });
     window.location.hash = p;
     window.scrollTo({ top: 0 });
   };

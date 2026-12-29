@@ -16,7 +16,7 @@ import { Button, IconButton, Modal, Segmented, cx } from '../ui/primitives';
 import { useSettings } from '../lib/settings';
 import { moveRisk } from '../coach/safety';
 import { replyText } from '../coach/plain';
-import { Tour, tourSeen, type TourStep } from '../components/Tour';
+import { Tour, type TourStep } from '../components/Tour';
 
 const PLAY_TOUR: TourStep[] = [
   { target: 'board', title: 'This is your board', body: 'Drag or click to move. With the keyboard, Tab to the board, use the arrows and press Enter to pick up and drop a piece. Escape cancels. Grey dots show legal moves. Red dots warn of danger.' },
@@ -64,7 +64,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
   const [threats, setThreats] = useState<{ arrows: Arrow[]; highlights: Highlight[] } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [hint, setHint] = useState<{ uci: string; stage: 1 | 2 } | null>(null);
-  const [dialog, setDialog] = useState(game.gameKey === 0);
+  const [dialog, setDialog] = useState(false);
   const [extra, setExtra] = useState<CoachMsg[]>([]);
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -77,7 +77,6 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
     boardArea.current?.querySelector<HTMLElement>('[role="grid"]')?.focus();
   };
   const [tour, setTour] = useState(false);
-  useEffect(() => { if (!dialog && !tourSeen('play')) setTour(true); }, [dialog]);
 
   useEffect(() => {
     getEngine().analyse(new Chess().fen(), { depth: 1, movetime: 50 }).then(() => setEngine('ready')).catch(() => setEngine('error'));
@@ -364,7 +363,7 @@ export function PlayPage({ game, aiAvailable, go }: { game: GameApi; aiAvailable
       </motion.div>
 
       {tour && !dialog && <Tour id="play" steps={PLAY_TOUR} onClose={() => setTour(false)} />}
-      <NewGameDialog open={dialog} canClose={game.gameKey > 0} onClose={() => setDialog(false)}
+      <NewGameDialog open={dialog} canClose onClose={() => setDialog(false)}
         onStart={(c, l) => { setDialog(false); setInspected(null); game.newGame(c, l); }} />
     </div>
   );

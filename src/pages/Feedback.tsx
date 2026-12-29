@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Button, Segmented } from '../ui/primitives';
 import { supabase } from '../lib/supabase';
+import { trackProductEvent } from '../lib/analytics';
 
 type Level = 'new' | 'beginner' | 'regular';
 type Again = 'yes' | 'maybe' | 'no';
@@ -35,6 +36,7 @@ export function FeedbackPage({ go }: { go: (p: string) => void }) {
       level, play_again: again, may_quote: quote,
       learned: text('learned'), confusing: text('confusing'), reason: text('reason'), first_name: text('name'),
     });
+    if (!error) trackProductEvent('feedback_submitted', { level, playAgain: again, mayQuote: quote });
     setState(error ? 'error' : 'sent');
   };
 

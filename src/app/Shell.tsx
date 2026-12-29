@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
-  BarChart3, ChevronsLeft, ChevronsRight, GraduationCap, Home, LogIn, Puzzle, ScanSearch, Settings, Star, Swords, type LucideIcon,
+  BarChart3, ChevronsLeft, ChevronsRight, GraduationCap, Home, LogIn, MessageCircle, Puzzle, ScanSearch, Settings, Star, Swords, type LucideIcon,
 } from 'lucide-react';
 import { Logo, LogoMark, ProgressBar, ProgressRing, cx } from '../ui/primitives';
 import type { AuthApi } from '../lib/auth';
@@ -19,6 +19,7 @@ export const NAV: { path: string; label: string; icon: LucideIcon; mobile?: bool
   { path: '/puzzles', label: 'Puzzles', icon: Puzzle, mobile: true },
   { path: '/analysis', label: 'Game analysis', icon: ScanSearch },
   { path: '/progress', label: 'My progress', icon: BarChart3, mobile: true },
+  { path: '/feedback', label: 'Feedback', icon: MessageCircle },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 

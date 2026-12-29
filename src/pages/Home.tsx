@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Cloud, Flame, Puzzle, ScanSearch, Swords, Trophy } from 'lucide-react';
+import { ArrowRight, ChevronRight, Cloud, Flame, MessageCircle, Puzzle, ScanSearch, Swords, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Badge, Button, ProgressBar, ProgressRing, cx } from '../ui/primitives';
 import { LineChart } from '../ui/charts';
@@ -105,6 +105,14 @@ export function HomePage({ go, auth, onSignUp }: { go: (p: string) => void; auth
           <Cloud size={18} className="text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1">You’re a guest — progress lives only in this browser.</span>
           <Button size="sm" variant="dark" onClick={onSignUp}>Create free account</Button>
+        </div>
+      )}
+
+      {(games.length > 0 || done > 0) && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-brand/10 px-5 py-3.5 text-sm">
+          <MessageCircle size={18} className="text-brand" aria-hidden="true" />
+          <span className="min-w-0 flex-1"><b>Help shape ChessMate.</b> Two minutes of honest feedback helps decide what to fix next, especially if the coach confused you.</span>
+          <Button size="sm" variant="dark" onClick={() => go('/feedback')}>Give feedback</Button>
         </div>
       )}
 

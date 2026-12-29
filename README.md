@@ -17,6 +17,12 @@ You play against a computer that makes human mistakes. After every move, the coa
 - **Puzzles from your own mistakes**
 - **Free, with no account needed**
 
+## Who it is for
+
+ChessMate is for complete beginners and returning players who know how the pieces move, or are just learning, but do not yet understand why moves work. It is not trying to replace Chess.com or Lichess for rated games, deep analysis or a large puzzle library. The difference is timing and language: ChessMate explains the move during the game, in plain English, before the moment has passed.
+
+**Current status:** public beta. The coach, lessons, puzzles from your own mistakes, guest mode and optional accounts work today. ChessMate has not yet published learner-outcome results, so it does not claim that users improve by a specific amount. The next evidence step is a small beginner study using the protocol in [docs/EVALUATION.md](docs/EVALUATION.md). If you are new to chess, [try a coached game](https://chessmate-gold.vercel.app/#/play) and then [give feedback](https://chessmate-gold.vercel.app/#/feedback).
+
 Found an explanation that is wrong or confusing? [Tell me which move](https://github.com/chaitanya580/chessmate/issues/new/choose) and I'll look into it. If ChessMate helps you, a star helps other beginners find it.
 
 Made by [Krishna Chaitanya Koduri](https://github.com/chaitanya580).
@@ -96,7 +102,7 @@ Only signed-in players can use it. If the login or the limit can't be checked, `
 
 ## Monitoring
 
-Page counts: Vercel Web Analytics (no cookies). Browser crashes: `/api/error` writes them to the Vercel runtime logs; search for `client-crash`.
+Page counts and privacy-safe product events: Vercel Web Analytics (no cookies). Events cover navigation destination, game started, first coached move, game completed and feedback submitted, with coarse properties such as level and outcome. They never include names, email addresses, feedback text, game links or move text. Browser crashes: `/api/error` writes them to the Vercel runtime logs; search for `client-crash`.
 
 ## Accounts & cloud sync (Supabase)
 
@@ -112,9 +118,14 @@ The schema is in `supabase/migrations/`.
 
 ## What's next
 
+- Run the beginner study and explanation audit in [docs/EVALUATION.md](docs/EVALUATION.md), then publish the method and results honestly, including failures
+- Record a 30–45 second demo showing one bad move, the plain-English reason, the board arrows and the better move
+- Pilot ChessMate with a chess club, school group or teacher and collect consented feedback
 - Google sign-in, and a proper mail service for account emails
 - Explanations in other languages, starting with Hindi
 - The [open issues](https://github.com/chaitanya580/chessmate/issues), many of them good first contributions
+
+Product positioning, launch checks and success metrics are in [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## Use the explanations in your own app
 
